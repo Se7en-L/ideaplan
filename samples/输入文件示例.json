@@ -1,0 +1,83 @@
+{
+  "format": "iwork-summary",
+  "version": 1,
+  "generatedAt": "2026-12-12 18:30",
+  "period": { "from": "2026-12-08", "to": "2026-12-12" },
+  "source": { "email": 9, "im": 47 },
+  "items": [
+    {
+      "title": "渠道接口联调排期仍未确定",
+      "date": "2026-12-12",
+      "type": "风险",
+      "summary": "数据室反馈本月资源紧张，直客渠道接口联调无法排入下周。",
+      "todo": "升级到科室周会协调资源",
+      "people": ["数据室 王工"],
+      "channels": [ { "type": "email", "count": 2 }, { "type": "im", "count": 9 } ],
+      "itemId": "I-0003"
+    },
+    {
+      "title": "直客申请流程评审意见已闭环 9 条",
+      "date": "2026-12-12",
+      "type": "进展",
+      "summary": "12 条意见已关闭 9 条，剩余 3 条涉及风控口径。",
+      "todo": "周五前关闭剩余 3 条",
+      "people": ["风控部 刘经理"],
+      "channels": [ { "type": "im", "count": 11 } ],
+      "itemId": "I-0001"
+    },
+    {
+      "title": "挽损看板指标口径与资产部达成一致",
+      "date": "2026-12-11",
+      "type": "进展",
+      "summary": "挽回金额按含本金口径统计，资产部已书面确认。",
+      "todo": "更新看板需求说明",
+      "people": ["资产部 陈经理"],
+      "channels": [ { "type": "email", "count": 3 }, { "type": "im", "count": 6 } ]
+    },
+    {
+      "title": "客服会话摘要试点完成 30 通通话对比",
+      "date": "2026-12-11",
+      "type": "进展",
+      "summary": "摘要准确率约 82%，坐席平均每通节省 40 秒。",
+      "todo": "整理准确率与耗时数据",
+      "people": [],
+      "channels": [ { "type": "im", "count": 8 } ]
+    },
+    {
+      "title": "直客项目周例会",
+      "date": "2026-12-11",
+      "type": "会议",
+      "summary": "同步预审上线准备、渠道接口卡点；确定投产自查责任人。",
+      "todo": "",
+      "people": ["项目组全体"],
+      "channels": [ { "type": "im", "count": 4 } ]
+    },
+    {
+      "title": "投产考核 11 月统计表已发出",
+      "date": "2026-12-10",
+      "type": "进展",
+      "summary": "统计表已发各团队，要求本周五前反馈。",
+      "todo": "",
+      "people": [],
+      "channels": [ { "type": "email", "count": 4 } ]
+    },
+    {
+      "title": "协调测试环境资源：新增 2 台虚机",
+      "date": "2026-12-12",
+      "type": "临时协调",
+      "summary": "测试科同意临时增加 2 台虚机，下周回收。",
+      "todo": "",
+      "people": ["测试科 赵工"],
+      "channels": [ { "type": "im", "count": 5 } ]
+    },
+    {
+      "title": "AI 代码助手在 3 个团队开通",
+      "date": "2026-12-11",
+      "type": "进展",
+      "summary": "完成账号开通和使用说明宣讲。",
+      "todo": "",
+      "people": [],
+      "channels": [ { "type": "im", "count": 4 } ]
+    }
+  ]
+}
