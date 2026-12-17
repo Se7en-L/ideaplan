@@ -9,9 +9,9 @@ var root = path.join(__dirname, '..');
 var source = path.join(root, 'dist', 'workbench.html');
 var outDir = path.join(root, 'docs', 'images');
 var PAGES = [
-  { name: 'dashboard', hash: '#dashboard', size: '1440,1560' },
+  { name: 'dashboard', hash: '#dashboard', size: '1440,1660' },
   { name: 'stats', hash: '#stats', size: '1440,2900' },
-  { name: 'ledger', hash: '#ledger', size: '1440,1000' },
+  { name: 'ledger', hash: '#ledger', size: '1440,1100', after: 'var overview = document.getElementById("ld-origin"); if (overview) overview.open = true;' },
   { name: 'review', hash: '#review', size: '1440,900' },
   { name: 'settings', hash: '#settings', size: '1440,1830' },
   { name: 'import', hash: '#importer', size: '1440,1000', after: 'document.querySelector(\'[data-act="load-sample"]\').click();' }

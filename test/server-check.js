@@ -126,8 +126,8 @@ function fileRev() {
   return crypto.createHash('sha256').update(fs.readFileSync(dataFile)).digest('hex').slice(0, 16);
 }
 
-/* ---------- 注入到页面里的自检脚本：run 为 '1' 到 '4'，结果写进 <pre id="vd-test-result"> ---------- */
-function injected(run) {
+/* ---------- 注入到页面里的自检脚本：结果写进 <pre id="vd-test-result"> ---------- */
+function injected(run, structuredFixture) {
   var errs = [];
   window.addEventListener('error', function (e) { errs.push(String(e.message)); });
   /* 这个脚本在应用初始化之前执行，所以能先看一眼浏览器里有没有旧数据 */
@@ -250,6 +250,23 @@ function injected(run) {
           }, 80);
         };
         x.send(JSON.stringify({ rev: VD.sync.rev, state: other }));
+      } else if (run === '5') {
+        VD.app.navigate('importer');
+        setTimeout(function () {
+          var input = document.getElementById('file-in'), selection = new DataTransfer();
+          selection.items.add(new File([JSON.stringify(structuredFixture)], '结构化事项导入示例.json', { type: 'application/json' }));
+          input.files = selection.files;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+          function confirmWhenReady(tries) {
+            var confirm = document.querySelector('[data-act=confirm]');
+            if (!confirm && tries) { setTimeout(function () { confirmWhenReady(tries - 1); }, 50); return; }
+            c.structuredPreview = !!document.querySelector('.imp-structured-logs');
+            if (!confirm) { finish(r); return; }
+            confirm.click();
+            waitIdle(function () { c.sync = snapshot(); finish(r); }, 70);
+          }
+          confirmWhenReady(25);
+        }, 150);
       } else {
         c.sources = VD.store.state.sources.length;
         if (run === '2') {
@@ -282,11 +299,12 @@ function runOnce(browser, profile, url) {
 }
 
 /* 把带自检脚本的页面放进服务用的程序目录。服务每次请求都从磁盘读页面，所以每遍可以换一份 */
-function writeServedPage(run) {
+function writeServedPage(run, fixture) {
   fs.mkdirSync(path.join(appRoot, 'dist'), { recursive: true });
   var html = fs.readFileSync(path.join(root, 'dist', 'workbench.html'), 'utf8');
   if (html.indexOf('</body>') < 0) throw new Error('dist/workbench.html 里没有 </body>');
-  var script = run ? '<script>(' + injected.toString() + ')(' + JSON.stringify(run) + ');</script>\n' : '';
+  var args = JSON.stringify([run, fixture]).replace(/</g, '\\u003c');
+  var script = run ? '<script>(' + injected.toString() + ').apply(null,' + args + ');</script>\n' : '';
   fs.writeFileSync(path.join(appRoot, 'dist', 'workbench.html'), html.replace('</body>', script + '</body>'), 'utf8');
 }
 
@@ -391,6 +409,23 @@ async function main() {
     expect('选择覆盖后恢复正常', r4.checks.statusAfterOverwrite === 'idle' && r4.checks.titles.indexOf('本窗口的事') >= 0);
     expect('文件里是覆盖后的内容', fs.readFileSync(dataFile, 'utf8').indexOf('本窗口的事') >= 0);
     expect('没有脚本错误', r4.errors.length === 0, r4.errors.join(' | '));
+
+    /* ---------- 第 5 遍：用发布样例检查结构化字段和进展实际写入磁盘 ---------- */
+    var fixture = JSON.parse(fs.readFileSync(path.join(root, 'samples', '结构化事项导入示例.json'), 'utf8'));
+    writeServedPage('5', fixture);
+    var r5 = runOnce(browser, path.join(work, 'profile-e'), 'http://127.0.0.1:' + srv.port + '/');
+    var written = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+    var expectedItem = fixture.items[0];
+    var savedItem = written.items.find(function (it) { return it.id === expectedItem.id; });
+    var savedLogs = written.logs.filter(function (log) { return log.itemId === expectedItem.id; });
+    expect('结构化导入确认后已保存到磁盘', r5.checks.structuredPreview === true && r5.checks.sync && r5.checks.sync.dirty === false);
+    expect('磁盘保存了原创建时间、业务日期、下一步和每条进展', !!savedItem
+      && savedItem.createdAtTime === expectedItem.createdAt && savedItem.createdAt === expectedItem.createdAt.slice(0, 10)
+      && savedItem.updatedAt === expectedItem.updatedAt && savedItem.nextStep === expectedItem.nextStep
+      && savedLogs.length === fixture.logs.length && fixture.logs.every(function (entry) {
+        return savedLogs.some(function (log) { return log.id === entry.id && log.date === entry.date && log.text === entry.text; });
+      }));
+    expect('结构化导入没有脚本错误', !r5.exception && r5.errors.length === 0, (r5.exception || '') + r5.errors.join(' | '));
   } catch (e) {
     console.log('检查失败：' + ((e && e.message) || e));
     failed++;

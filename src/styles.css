@@ -249,6 +249,20 @@ input[type="range"] { accent-color: var(--primary); }
 .attention-detail .small { display: block; margin-top: 2px; overflow-wrap: anywhere; }
 .attention-reasons { flex: none; padding-left: 8px; }
 .attn .id { color: var(--soft); font-size: 12px; margin-right: 8px; }
+.dashboard-queue .card-head { margin-bottom: 10px; }
+.dashboard-queue .empty { padding: 16px 0 8px; }
+.queue-tabs { display: flex; flex-wrap: wrap; }
+.queue-tabs .btn { margin: 0 6px 4px 0; }
+.queue-tabs .btn span { margin-left: 2px; opacity: .75; }
+.queue-tabs .btn[aria-pressed="true"] { color: #fff; background: var(--primary); border-color: var(--primary); }
+.dir-col button.more { display: block; width: 100%; border: 0; background: transparent; }
+.dir-col button.more:hover { background: #f3f4f6; }
+.trend-week { cursor: pointer; }
+.trend-week .trend-hit { fill: transparent; stroke: transparent; }
+.trend-week[aria-pressed="true"] .trend-hit { stroke: var(--muted); }
+.trend-week:hover .trend-hit, .trend-week:focus .trend-hit { stroke: var(--primary); stroke-width: 2; }
+.trend-week .trend-hit ~ text { pointer-events: none; }
+.trend-week ~ .target, .trend-week ~ .target-label { pointer-events: none; }
 
 /* ---------- 导入 ---------- */
 .dropzone { border: 2px dashed #cfd6e1; border-radius: var(--radius); padding: 36px 20px; text-align: center; background: #fafbfd; }
@@ -411,3 +425,40 @@ textarea.draft-text { height: 440px; }
 .cand-ctrl input[type="checkbox"] { vertical-align: middle; accent-color: var(--primary); }
 .cand-meta .c-date { width: 135px; height: 26px; padding: 0 4px; margin-right: 6px; }
 .cand-meta.imp-note { color: #92400e; margin-top: 5px; }
+
+.imp-bulk { display: flex; align-items: center; flex-wrap: wrap; margin: 6px -6px 0; }
+.imp-bulk > * { margin: 4px 6px; }
+.imp-bulk #imp-selection { flex: 1; min-width: 12em; }
+.imp-partial { margin: 10px 0 6px; padding: 6px 10px; color: #166534; background: #f0fdf4; border-radius: 6px; }
+.cand-title .c-select { margin: 0 8px 0 0; vertical-align: -2px; accent-color: var(--primary); }
+.imp-target-picker { display: flex; align-items: center; min-width: 0; }
+.imp-target-picker .c-target { flex: 1; min-width: 0; width: auto; }
+.imp-target-picker .btn { margin-left: 6px; }
+.imp-file-errors { padding-left: 28px; margin-top: 0; }
+.imp-structured { font-size: 12px; margin-top: 6px; line-height: 1.7; }
+.imp-structured-logs summary { cursor: pointer; }
+.imp-structured-logs ul { margin: 2px 0; padding-left: 18px; white-space: pre-wrap; }
+.cand-ctrl textarea.c-next { min-height: 3.6em; padding: 4px 6px; }
+
+/* 事项台账常用视图与分页 */
+.ledger-saved { margin-bottom: 8px; padding: 10px 12px 2px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.ledger-saved > label { margin: 0 10px 8px 0; font-size: 12px; font-weight: 600; }
+.ledger-saved #ld-saved { width: 170px; }
+.ledger-saved #ld-view-name { width: 156px; }
+.ledger-focus select[data-f="focus"] { width: 164px; }
+.ledger-results { align-items: center; flex-wrap: wrap; }
+.ledger-pager { display: flex; align-items: center; white-space: nowrap; }
+.ledger-pager > span { margin: 0 8px; }
+.ledger-item-link { color: inherit; text-align: left; }
+.ledger-item-link:hover { color: var(--primary); }
+.ledger-origin { margin-bottom: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.ledger-origin summary { font-size: 13px; font-weight: 600; cursor: pointer; }
+.ledger-origin summary span { font-weight: 400; }
+.ledger-origin-tools, .ledger-origin-groups { display: flex; align-items: center; flex-wrap: wrap; }
+.ledger-origin-tools { margin: 8px 0 4px; }
+.ledger-origin-tools > * { margin: 0 12px 4px 0; }
+.ledger-origin-groups { max-height: 120px; overflow: auto; padding: 2px; }
+.ledger-origin-groups > * { margin: 0 6px 4px 0; }
+.ledger-origin-groups .btn[aria-pressed="true"] { color: #fff; background: var(--primary); border-color: var(--primary); }
+.ledger-origin-groups .btn span { margin-left: 4px; font-size: 12px; opacity: .8; }
+.ledger-origin-cell span { display: block; }

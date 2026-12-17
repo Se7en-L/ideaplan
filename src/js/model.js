@@ -86,6 +86,93 @@
     for (var i = 0; i < state.sources.length; i++) if (state.sources[i].id === id) return state.sources[i];
     return null;
   };
+  model.indexSources = function (state) {
+    var byId = Object.create(null);
+    state.sources.forEach(function (source) {
+      if (source && source.id) byId[source.id] = source;
+    });
+    return byId;
+  };
+
+  /* 归属日期在事项建立时确定，用于按来源归属周和月。业务创建、进展与完成日期保持独立。 */
+  function originDate(value) {
+    var date = typeof value === 'string' && util.parseDate(value);
+    return date ? util.toDateKey(date) : '';
+  }
+
+  function dateInFilename(name) {
+    var filename = typeof name === 'string' ? name.split(/[\\/]/).pop() : '';
+    var pattern = /(?:^|\D)(\d{4}(?:[-_.]\d{1,2}[-_.]\d{1,2}|年\d{1,2}月\d{1,2}日|\d{4}))(?=\D|$)/g;
+    var match, latest = '';
+    while ((match = pattern.exec(filename))) {
+      var part = match[1].replace(/[_.年月]/g, '-').replace(/日$/, '');
+      if (/^\d{8}$/.test(part)) part = part.slice(0, 4) + '-' + part.slice(4, 6) + '-' + part.slice(6);
+      latest = originDate(part) || latest;
+    }
+    return latest;
+  }
+
+  function describeOrigin(createdAt, source) {
+    var name = source && typeof source.name === 'string' ? source.name : '';
+    if (source) {
+      var candidates = [
+        ['文件生成日期', originDate(source.generatedAt)],
+        ['文件内创建日期', originDate(source.fileCreatedAt) || originDate(source.createdAt)],
+        ['来源周期截止日期', originDate(source.periodTo)],
+        ['文件名日期', dateInFilename(name)],
+        ['文件最后修改日期', originDate(source.fileModifiedAt)]
+      ];
+      var chosen = candidates.find(function (candidate) { return candidate[1]; });
+      if (chosen) return { date: chosen[1], basis: chosen[0], sourceName: name };
+    }
+    var date = originDate(createdAt);
+    return { date: date, basis: date ? '事项创建日期' : '日期未知', sourceName: name };
+  }
+
+  function legacyOriginSource(state, item, sourcesById, logsByItem) {
+    var sourceId = item.sourceIds && item.sourceIds[0];
+    var createdAt = originDate(item.createdAt);
+    if (!sourceId || !createdAt) return null;
+    var source = sourcesById ? sourcesById[sourceId] : model.sourceById(state, sourceId);
+    if (!source || (source.stats && source.stats.created === 0)) return null;
+
+    /* 旧数据只记了关联过的来源，需要创建日的导入记录或沟通记录作佐证。 */
+    var logs = logsByItem ? (logsByItem[item.id] || []) : model.logsOf(state, item.id);
+    var first = logs.findIndex(function (log) { return log.sourceId === sourceId; });
+    var before = first < 0 ? logs : logs.slice(0, first);
+    if (before.some(function (log) {
+      var date = originDate(log.date);
+      return !log.sourceId && date && date <= createdAt;
+    })) return null;
+    if (first >= 0 && originDate(logs[first].date) === createdAt) return source;
+    if (first < 0 && (item.comm || []).some(function (entry) {
+      return entry.sourceId === sourceId && originDate(entry.date) === createdAt;
+    })) return source;
+    return null;
+  }
+
+  function originRecord(state, item, sourcesById, logsByItem) {
+    var stored = item.origin;
+    if (stored && stored.date && originDate(stored.date) === stored.date &&
+        typeof stored.basis === 'string' && typeof stored.sourceName === 'string') return stored;
+    return describeOrigin(item.createdAt, legacyOriginSource(state, item, sourcesById, logsByItem));
+  }
+
+  model.itemOrigin = function (state, item, sourcesById, logsByItem) {
+    var origin = originRecord(state, item, sourcesById, logsByItem), date = util.parseDate(origin.date);
+    return {
+      date: origin.date,
+      week: date ? util.weekKey(date) : '',
+      month: date ? util.monthKey(date) : '',
+      basis: origin.basis,
+      sourceName: origin.sourceName
+    };
+  };
+
+  model.rememberItemOrigin = function (state, item, sourcesById, logsByItem) {
+    var origin = originRecord(state, item, sourcesById, logsByItem);
+    if (origin.date) item.origin = origin;
+  };
 
   /* ---------- 事项 ---------- */
   model.nextId = function (state) {
@@ -117,6 +204,7 @@
   };
   model.insertItem = function (state, item) {
     if (!item.id) item.id = model.nextId(state);
+    if (!item.origin) model.rememberItemOrigin(state, item);
     state.items.push(item);
     return item;
   };
@@ -143,9 +231,12 @@
     }
     model.touch(item);
   };
+  function newLogId() {
+    return 'L-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
   model.appendLog = function (state, item, text, date, sourceId, kind) {
     var log = {
-      id: 'L-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      id: newLogId(),
       itemId: item.id,
       date: date || util.nowKey(),
       text: text,
@@ -170,6 +261,7 @@
   model.mergeInto = function (state, fromId, toId) {
     var from = model.itemById(state, fromId), to = model.itemById(state, toId);
     if (!from || !to || from === to) return false;
+    model.rememberItemOrigin(state, to);
     state.logs.forEach(function (l) { if (l.itemId === fromId) l.itemId = toId; });
     to.comm = to.comm || [];
     (from.comm || []).forEach(function (c) { to.comm.push(c); });
@@ -323,14 +415,20 @@
       var sb = model.isStrategicDir(state, b.item.directionId) ? 0 : 1;
       if (sa !== sb) return sa - sb;
       if (a.rank !== b.rank) return a.rank - b.rank;
-      return (a.item.dueDate || '9999') < (b.item.dueDate || '9999') ? -1 : 1;
+      return (a.item.dueDate || '9999').localeCompare(b.item.dueDate || '9999') || a.item.id.localeCompare(b.item.id);
     });
     return out;
+  };
+
+  model.isStale = function (item, staleBefore) {
+    return model.isOpen(item) && !!item.updatedAt && item.updatedAt < staleBefore;
   };
 
   model.dashboard = function (state, week) {
     var dirs = state.settings.directions;
     var range = util.weekRange(week);
+    var dates = { startKey: util.toDateKey(range.start), endKey: util.toDateKey(util.addDays(range.end, 1)) };
+    var staleBefore = util.toDateKey(util.addDays(util.today(), -14));
     var prevWeek = util.weekKey(util.addDays(range.start, -7));
     var iv = model.getInvestment(state, week);
     var prevIv = model.getInvestment(state, prevWeek);
@@ -345,7 +443,8 @@
       dirs.forEach(function (d) { if (!d.strategic) prevOther += prevIv.shares[d.id] || 0; });
     }
     function zero() { return { open: 0, blocked: 0, direct: 0, support: 0, added: 0, done: 0, active: 0 }; }
-    var counts = {};
+    var counts = Object.create(null), openByDirection = Object.create(null);
+    var due = [], stale = [];
     var totals = { open: 0, openStrategic: 0, blockedStrategic: 0, directOpen: 0, added: 0, done: 0, doneStrategic: 0 };
     dirs.forEach(function (d) { counts[d.id] = zero(); });
     state.items.forEach(function (it) {
@@ -353,6 +452,9 @@
       if (activeIds[it.id]) c.active++;
       var sd = model.isStrategicDir(state, it.directionId);
       if (model.isOpen(it)) {
+        (openByDirection[it.directionId] || (openByDirection[it.directionId] = [])).push(it);
+        if (util.inRange(it.dueDate, dates)) due.push(it);
+        if (model.isStale(it, staleBefore)) stale.push(it);
         c.open++;
         totals.open++;
         if (sd) {
@@ -366,17 +468,15 @@
         if (it.role === model.DIRECT_ROLE) c.direct++;
         else c.support++;
       }
-      if (util.inWeek(it.createdAt, week)) { c.added++; totals.added++; }
-      if (it.doneAt && util.inWeek(it.doneAt, week)) {
+      if (util.inRange(it.createdAt, dates)) { c.added++; totals.added++; }
+      if (util.inRange(it.doneAt, dates)) {
         c.done++;
         totals.done++;
         if (sd) totals.doneStrategic++;
       }
     });
     var columns = dirs.map(function (d) {
-      var items = state.items.filter(function (it) {
-        return it.directionId === d.id && model.isOpen(it);
-      });
+      var items = openByDirection[d.id] || [];
       items.sort(model.sortByPriority);
       return { dir: d, counts: counts[d.id] || zero(), items: items, share: shares[d.id] || 0 };
     });
@@ -385,6 +485,8 @@
       var x = model.getInvestment(state, wk);
       return { week: wk, shares: x ? x.shares : null, strategic: x ? model.strategicShare(state, x.shares) : null };
     });
+    due.sort(function (a, b) { return a.dueDate.localeCompare(b.dueDate) || model.sortByPriority(a, b); });
+    stale.sort(function (a, b) { return a.updatedAt.localeCompare(b.updatedAt) || a.id.localeCompare(b.id); });
     return {
       week: week,
       isCurrent: week === util.weekKey(),
@@ -402,7 +504,9 @@
       weeks: weeks,
       trend: trend,
       heat: model.heat(state, week),
-      attention: model.attention(state)
+      attention: model.attention(state),
+      due: due,
+      stale: stale
     };
   };
 
@@ -535,7 +639,7 @@
   var STOP = ('推进 沟通 会议 同步 完成 进行 相关 问题 支持 跟进 确定 讨论 协调 确认 上线 线上 排期 需求 项目 工作 情况 进展 材料 报告 计划 方案 数据 对接 系统 平台 流程 功能 版本 环境 评审 测试 待定 反馈 整理 汇总 准备 落实 推动 开展 实施 部署 联调 开发 设计 文档 培训 例会 周会 晨会 周报 月报 考核 汇报 待办 风险 事项 任务 业务 科技 人员 时间 进度 说明 需要 已经 目前 后续 继续 临时 处理 配合 相关方').split(' ');
 
   model.suggestDirection = function (settings, text) {
-    var raw = String(text || ''), lower = raw.toLowerCase();
+    var raw = String(text || ''), lower = raw.toLowerCase(), normalized = util.norm(raw);
     var bestId = null, bestScore = 0;
     settings.directions.forEach(function (d) {
       if (!d.strategic) return;
@@ -546,7 +650,7 @@
         if (/^[a-z0-9]+$/i.test(k)) {
           /* 英文关键词按整词匹配，避免 ai 命中 email 之类 */
           if (new RegExp('(^|[^a-z0-9])' + util.escapeRe(n) + '($|[^a-z0-9])').test(lower)) score += n.length + 1;
-        } else if (util.norm(raw).indexOf(n) >= 0) {
+        } else if (normalized.indexOf(n) >= 0) {
           score += n.length;
         }
       });
@@ -610,97 +714,171 @@
     return current || '进行中';
   };
 
-  /* 找出两段文字里逐段对得上的最长公共片段（至少 2 个字） */
-  function sharedPhrases(c, t) {
-    var out = [], p = 0;
-    while (p < c.length - 1) {
-      var found = '', max = Math.min(c.length - p, 12), L;
-      for (L = max; L >= 2; L--) {
-        if (t.indexOf(c.substr(p, L)) >= 0) { found = c.substr(p, L); break; }
-      }
-      if (found) { out.push(found); p += found.length; } else { p++; }
-    }
-    return out;
-  }
-  /* 相似度：已有事项标题里有多大比例的字，能在新内容里找到连续对应的片段。1 表示完全包含 */
-  model.matchScore = function (state, text, item) {
-    var c = util.norm(text), t = util.norm(item.title);
-    if (!c || t.length < 2) return 0;
-    var keywords = {};
-    state.settings.directions.forEach(function (d) {
-      (d.keywords || []).forEach(function (k) { keywords[util.norm(k)] = 1; });
+  function ignoredPhrases(settings) {
+    var ignored = Object.create(null);
+    STOP.forEach(function (phrase) { ignored[phrase] = true; });
+    settings.directions.forEach(function (d) {
+      (d.keywords || []).forEach(function (k) { ignored[util.norm(k)] = true; });
     });
-    var kept = [], phrases = sharedPhrases(c, t), i;
-    for (i = 0; i < phrases.length; i++) {
-      if (STOP.indexOf(phrases[i]) >= 0 || keywords[phrases[i]]) continue;
-      kept.push(phrases[i]);
+    return ignored;
+  }
+
+  /* 每个位置取最长的相同片段。忽略通用词和方向关键词，按覆盖标题的比例计分。 */
+  function normalizedScore(content, title, ignored) {
+    var pos = 0, kept = 0, covered = 0;
+    if (title.length < 2) return 0;
+    while (pos < content.length - 1) {
+      if (title.indexOf(content.substr(pos, 2)) < 0) {
+        pos++;
+        continue;
+      }
+      var size = Math.min(content.length - pos, title.length, 12);
+      while (size > 2 && title.indexOf(content.substr(pos, size)) < 0) size--;
+      if (!ignored[content.substr(pos, size)]) {
+        kept++;
+        covered += size;
+      }
+      pos += size;
     }
-    if (!kept.length) return 0;
-    var covered = 0;
-    for (i = 0; i < kept.length; i++) covered += kept[i].length;
-    var score = covered / t.length;
-    /* 只对得上一个两字词（比如"团队"），说明不了是同一件事，压到阈值以下 */
-    if (kept.length === 1 && kept[0].length < 3) score = Math.min(score, 0.4);
-    return Math.min(score, 1);
+    var score = Math.min(covered / title.length, 1);
+    /* 只对得上一个两字词（比如“团队”），压到阈值以下。 */
+    return kept === 1 && covered === 2 ? Math.min(score, 0.4) : score;
+  }
+
+  model.matchScore = function (state, text, item) {
+    return normalizedScore(util.norm(text), util.norm(item.title), ignoredPhrases(state.settings));
   };
+
+  /* 同一批导入共用标题和词组索引。索引只用于跳过没有相同两字片段的标题。 */
+  model.prepareMatching = function (state) {
+    var context = { entries: [], byPair: Object.create(null), byId: Object.create(null), ignored: ignoredPhrases(state.settings) };
+    state.items.forEach(function (item) {
+      if (!context.byId[item.id]) context.byId[item.id] = item;
+      if (!model.isOpen(item)) return;
+      var title = util.norm(item.title), index = context.entries.length;
+      context.entries.push({ item: item, title: title });
+      for (var i = 0; i < title.length - 1; i++) {
+        var pair = title.substr(i, 2);
+        var matches = context.byPair[pair] || (context.byPair[pair] = []);
+        if (matches[matches.length - 1] !== index) matches.push(index);
+      }
+    });
+    return context;
+  };
+
   model.MATCH_THRESHOLD = 0.5;
+  var MATCH_CLOSE_GAP = 0.1, MAX_MATCHES = 3;
+
   /* cand 可以是一段文字，也可以是候选事项。标题对得上算满分，摘要里对上的按八折计 */
-  model.findMatch = function (state, cand) {
+  model.findMatch = function (state, cand, context) {
+    context = context || model.prepareMatching(state);
+    if (!context.entries.length) return null;
     var title = typeof cand === 'string' ? cand : cand.title;
     var summary = typeof cand === 'string' ? '' : (cand.summary || '');
-    var best = null;
-    state.items.forEach(function (it) {
-      if (!model.isOpen(it)) return;
-      var s = Math.max(model.matchScore(state, title, it), 0.8 * model.matchScore(state, title + ' ' + summary, it));
-      if (!best || s > best.score) best = { item: it, score: s };
+    var named = util.norm(title), content = summary ? util.norm(title + ' ' + summary) : named;
+    var possible = [], pairs = Object.create(null), top = [];
+    var best = { item: context.entries[0].item, score: 0 };
+    for (var j = 0; j < content.length - 1; j++) {
+      var pair = content.substr(j, 2);
+      if (pairs[pair]) continue;
+      pairs[pair] = true;
+      var indexes = context.byPair[pair] || [];
+      for (var k = 0; k < indexes.length; k++) possible[indexes[k]] = true;
+    }
+    context.entries.forEach(function (entry, index) {
+      if (!possible[index]) return;
+      var score = normalizedScore(named, entry.title, context.ignored);
+      if (named !== content && score < 0.8) {
+        score = Math.max(score, 0.8 * normalizedScore(content, entry.title, context.ignored));
+      }
+      if (score > best.score) best = { item: entry.item, score: score };
+      if (score < model.MATCH_THRESHOLD) return;
+      var at = top.length;
+      while (at > 0 && top[at - 1].score < score) at--;
+      if (at >= MAX_MATCHES) return;
+      top.splice(at, 0, { item: entry.item, score: score });
+      if (top.length > MAX_MATCHES) top.pop();
     });
+    var alternatives = top.slice(1).filter(function (match) {
+      return best.score - match.score <= MATCH_CLOSE_GAP + Number.EPSILON;
+    });
+    if (alternatives.length) best.alternatives = alternatives;
     return best;
   };
 
-  /* 新建事项时的标签：只能按关键词和类型猜 */
+  var IMPORT_LABELS = { directionId: '方向', category: '类别', role: '角色', status: '状态' };
+
+  function importLabels(settings, data) {
+    if (!data) return {};
+    var dir = model.dirById(settings, data.directionId) || settings.directions.find(function (direction) {
+      return direction.name === data.directionId;
+    });
+    return {
+      directionId: dir && dir.id,
+      category: model.categoryByName(settings, data.category) ? data.category : null,
+      role: settings.roles.indexOf(data.role) >= 0 ? data.role : null,
+      status: settings.statuses.indexOf(data.status) >= 0 ? data.status : null
+    };
+  }
+
+  function nativeItemId(value) {
+    var match = /^(?:I-?)?(\d+)$/i.exec(String(value || ''));
+    var n = match && +match[1];
+    return Number.isSafeInteger(n) && n > 0 && n < Number.MAX_SAFE_INTEGER - 1 ? 'I-' + util.pad(n, 4) : '';
+  }
+
+  /* 新建优先采用文件指定的标签，缺字段时按关键词和类型建议 */
   model.suggestFresh = function (state, cand) {
-    var directionId = model.suggestDirection(state.settings, cand.title + ' ' + (cand.summary || ''));
+    var data = cand.structured, labels = importLabels(state.settings, data);
+    var directionId = labels.directionId || model.suggestDirection(state.settings, cand.title + ' ' + (cand.summary || ''));
     var isStrategic = model.isStrategicDir(state, directionId);
-    var category = model.suggestCategory(cand, isStrategic, state.settings);
+    var category = labels.category || model.suggestCategory(cand, isStrategic, state.settings);
     return {
       directionId: directionId,
       category: category,
-      role: model.suggestRole(cand, category, isStrategic, state.settings),
-      status: model.suggestStatus(cand, null)
+      role: labels.role || model.suggestRole(cand, category, isStrategic, state.settings),
+      status: labels.status || (data && data.doneAt ? '已完成' : model.suggestStatus(cand, null))
     };
   };
 
-  /* 更新已有事项时，方向、角色、类别沿用该事项。这比按关键词重新猜可靠得多 */
-  model.inheritTarget = function (cand, item) {
+  /* 结构化记录只更新给定的标签。总结记录继续按原有规则建议状态 */
+  model.inheritTarget = function (cand, item, state) {
+    var data = cand.structured, labels = data ? importLabels(state ? state.settings : model.defaultSettings(), data) : {};
     return {
-      directionId: item.directionId,
-      role: item.role,
-      category: item.category,
-      status: model.suggestStatus(cand, item.status)
+      directionId: labels.directionId || item.directionId,
+      role: labels.role || item.role,
+      category: labels.category || item.category,
+      status: labels.status || (data ? (data.doneAt ? '已完成' : item.status) : model.suggestStatus(cand, item.status))
     };
   };
 
   /* 对一条候选内容给出全套建议：新建还是更新、挂在哪个方向、各种标签 */
-  model.suggest = function (state, cand) {
-    var match = null, eid = util.normItemId(cand.itemId);
+  model.suggest = function (state, cand, context) {
+    var data = cand.structured;
+    var match = null, eid = data ? nativeItemId(cand.itemId || data.id) : util.normItemId(cand.itemId);
     if (eid) {
-      var explicit = model.itemById(state, eid);
+      var explicit = context ? context.byId[eid] : model.itemById(state, eid);
       if (explicit) match = { item: explicit, score: 1, explicit: true };
     }
-    if (!match) {
-      var best = model.findMatch(state, cand);
-      if (best && best.score >= model.MATCH_THRESHOLD) match = { item: best.item, score: best.score, explicit: false };
+    if (!match && !(data && data.id)) {
+      var best = model.findMatch(state, cand, context);
+      if (best && best.score >= model.MATCH_THRESHOLD) match = best;
     }
     var out;
     if (match) {
-      out = model.inheritTarget(cand, match.item);
+      out = model.inheritTarget(cand, match.item, state);
     } else {
       out = model.suggestFresh(state, cand);
     }
     out.action = match ? 'update' : 'new';
     out.itemId = match ? match.item.id : '';
-    out.matchInfo = match ? { itemId: match.item.id, title: match.item.title, score: match.score, explicit: match.explicit } : null;
-    out.nextStep = cand.todo || '';
+    out.matchInfo = match ? { itemId: match.item.id, title: match.item.title, score: match.score, explicit: !!match.explicit } : null;
+    if (match && match.alternatives) {
+      out.matchInfo.alternatives = match.alternatives.map(function (other) {
+        return { itemId: other.item.id, score: other.score };
+      });
+    }
+    out.nextStep = data && typeof data.nextStep === 'string' ? data.nextStep : cand.todo || '';
     return out;
   };
 
@@ -757,7 +935,7 @@
       var key = recordKey(id || 'new:' + c.title, c.date, progressText(c));
       var prior = fileIndex(meta);
       if (prior && (prior.all || prior.accepted.has(c.sourceRow))) check.duplicate = '文件内容与「' + prior.name + '」相同，该条已处理';
-      else if (seen.has(key)) check.duplicate = '同一事项、日期和正文已出现，疑似重复';
+      else if (!c.structured && seen.has(key)) check.duplicate = '同一事项、日期和正文已出现，疑似重复';
       else if (prior && prior.stored) check.retry = true;
       var parsed = util.parseDate(c.date);
       if (!parsed || util.toDateKey(parsed) !== c.date) {
@@ -767,11 +945,12 @@
       }
       if (check.error || model.importAction(r) === 'ignore') return;
       if (prior && c.sourceRow) prior.accepted.add(c.sourceRow);
-      seen.add(key);
+      if (!c.structured) seen.add(key);
       /* 先找到同批次该事项的最新日期，以免文件选择顺序影响当前状态。 */
       if (id && c.date > latest.get(id)) latest.set(id, c.date);
     });
 
+    var plannedIds = new Set();
     rows.forEach(function (r) {
       var c = r.cand, check = r.review, notes = check.notes;
       var it = r.action === 'update' && items.get(r.itemId);
@@ -788,17 +967,49 @@
       if (notes.length) check.level = 'conflict';
       if (check.retry) notes.push('上次未导入这一条，可单独补录');
       if (c.missingDate) notes.push('缺少日期，采用导入日 ' + c.date);
-      if (unclearStatus(c)) notes.push('状态表述含否定或转折，请核对');
-      if (c.itemId && !items.has(c.itemId)) notes.push('未找到指定编号 ' + c.itemId);
+      if (c.structured) {
+        var data = c.structured, labels = importLabels(state.settings, data);
+        Object.keys(IMPORT_LABELS).forEach(function (key) {
+          if (data[key] && !labels[key]) {
+            notes.push('文件中的' + IMPORT_LABELS[key] + '「' + data[key] + '」未在当前设置找到，请核对预填值');
+          }
+        });
+        var suppliedId = nativeItemId(data.id);
+        if (data.id && model.importAction(r) === 'new') {
+          if (!suppliedId || items.has(suppliedId) || plannedIds.has(suppliedId)) {
+            notes.push('文件编号「' + data.id + '」无法用于新建，将分配台账编号');
+          } else {
+            plannedIds.add(suppliedId);
+          }
+        }
+        if (labels.status && data.doneAt !== undefined && (labels.status === '已完成') !== !!data.doneAt) {
+          notes.push('文件的状态和完成日期不一致，完成日期按文件保存，请核对状态');
+        }
+      } else {
+        if (unclearStatus(c)) notes.push('状态表述含否定或转折，请核对');
+        if (c.itemId && !items.has(c.itemId)) notes.push('未找到指定编号 ' + c.itemId);
+      }
       if (r.matchInfo && !r.matchInfo.explicit && r.itemId === r.matchInfo.itemId && it) {
-        notes.push('按标题相似度 ' + r.matchInfo.score.toFixed(2) + ' 匹配，请核对');
+        var alternatives = (r.matchInfo.alternatives || []).map(function (other) {
+          return items.get(other.itemId);
+        }).filter(function (item) {
+          return item && model.isOpen(item);
+        });
+        if (alternatives.length) {
+          check.level = 'conflict';
+          notes.push('多个事项的标题匹配分数接近，请核对归属。其他候选为 ' + alternatives.map(function (item) {
+            return item.id + ' ' + item.title;
+          }).join('、'));
+        } else {
+          notes.push('按标题相似度 ' + r.matchInfo.score.toFixed(2) + ' 匹配，请核对');
+        }
       }
       if (check.level === 'clear' && (notes.length || r.action === 'new')) check.level = 'review';
     });
   };
 
   function newSource(meta) {
-    return {
+    var source = {
       id: 'S-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       name: meta.name || '未命名文件',
       kind: meta.kind || 'json',
@@ -813,6 +1024,123 @@
       importedAt: util.nowKey(),
       stats: { created: 0, updated: 0, ignored: 0 }
     };
+    var fileCreatedAt = originDate(meta.fileCreatedAt) || originDate(meta.createdAt);
+    if (fileCreatedAt) source.fileCreatedAt = fileCreatedAt;
+    if (meta.fileModifiedAt) source.fileModifiedAt = meta.fileModifiedAt;
+    return source;
+  }
+
+  function allocateImportIds(state, rows) {
+    var used = new Set(state.items.map(function (item) { return item.id; }));
+    var reserved = new Set();
+    rows.forEach(function (row) {
+      var data = row.cand.structured;
+      if (data && model.importAction(row) === 'new') {
+        var id = nativeItemId(data.id);
+        if (id) reserved.add(id);
+      }
+    });
+    return function (data) {
+      var proposed = data && nativeItemId(data.id);
+      if (proposed && !used.has(proposed)) {
+        state.seq = Math.max(state.seq || 0, +proposed.slice(2));
+      } else {
+        do { proposed = model.nextId(state); } while (used.has(proposed) || reserved.has(proposed));
+      }
+      used.add(proposed);
+      return proposed;
+    };
+  }
+
+  function createdItem(state, cand, id, source) {
+    var data = cand.structured, date = cand.date;
+    var createdAt = (data && data.createdAt) || date;
+    var origin = data && data.origin;
+    return model.createItem(state, {
+      id: id,
+      title: cand.title,
+      createdAt: createdAt,
+      updatedAt: date,
+      origin: origin ? { date: origin.date, basis: origin.basis, sourceName: origin.sourceName } : describeOrigin(createdAt, source)
+    });
+  }
+
+  function applyStructuredFields(item, row, data) {
+    ['title', 'owner', 'dueDate', 'valueTech', 'valueBiz'].forEach(function (key) {
+      if (data[key] !== undefined) item[key] = data[key];
+    });
+    if (data.createdAt) {
+      if (item.createdAt !== data.createdAt && data.createdAtTime === undefined) delete item.createdAtTime;
+      item.createdAt = data.createdAt;
+    }
+    if (data.createdAtTime !== undefined) item.createdAtTime = data.createdAtTime;
+    if (data.nextStep !== undefined || row.nextStepEdited || row.cand.todo) {
+      item.nextStep = typeof row.nextStep === 'string' ? row.nextStep
+        : data.nextStep !== undefined ? data.nextStep : row.cand.todo || '';
+    }
+  }
+
+  function applyImportLabels(settings, item, row, action) {
+    var data = row.cand.structured, labels = importLabels(settings, data);
+    var edited = row.editedLabels || {};
+    Object.keys(IMPORT_LABELS).forEach(function (key) {
+      if (!data || action === 'new' || labels[key] || edited[key] || (key === 'status' && data.doneAt)) {
+        item[key] = row[key];
+      }
+    });
+  }
+
+  function logContentKey(itemId, log) {
+    return JSON.stringify([itemId, log.date, log.text]);
+  }
+
+  function logIdentityKey(itemId, id, log) {
+    return JSON.stringify([id, logContentKey(itemId, log)]);
+  }
+
+  function indexImportLogs(state) {
+    var ids = new Set(), contents = new Set(), identities = new Set();
+    function remember(log) {
+      ids.add(log.id);
+      contents.add(logContentKey(log.itemId, log));
+      identities.add(logIdentityKey(log.itemId, log.importedId || log.id, log));
+    }
+    state.logs.forEach(remember);
+    return { ids: ids, contents: contents, identities: identities, remember: remember };
+  }
+
+  function appendStructuredLogs(state, item, entries, source, index, includeDuplicate) {
+    entries.forEach(function (entry) {
+      var repeated = entry.id ? index.identities.has(logIdentityKey(item.id, entry.id, entry))
+        : index.contents.has(logContentKey(item.id, entry));
+      if (repeated && !includeDuplicate) return;
+      var saved = model.appendLog(state, item, entry.text, entry.date, source.id, 'import');
+      if (entry.id && !index.ids.has(entry.id)) {
+        saved.id = entry.id;
+      } else {
+        while (index.ids.has(saved.id)) saved.id = newLogId();
+        if (entry.id) saved.importedId = entry.id;
+      }
+      if (entry.kind !== undefined) saved.kind = entry.kind;
+      if (entry.at !== undefined) saved.at = entry.at;
+      index.remember(saved);
+    });
+  }
+
+  function appendStructuredComm(item, entries, source, includeDuplicate) {
+    var existing = new Map();
+    function key(entry) { return JSON.stringify([entry.date, entry.count]); }
+    if (!includeDuplicate) {
+      item.comm.forEach(function (entry) {
+        var id = key(entry);
+        existing.set(id, (existing.get(id) || 0) + 1);
+      });
+    }
+    entries.forEach(function (entry) {
+      var id = key(entry), remaining = existing.get(id) || 0;
+      if (remaining) existing.set(id, remaining - 1);
+      else item.comm.push({ date: entry.date, count: entry.count, sourceId: source.id });
+    });
   }
 
   model.commitBatch = function (state, rows) {
@@ -820,44 +1148,60 @@
     var bad = rows.find(function (r) { return model.importAction(r) !== 'ignore' && r.review.error; });
     if (bad) return { error: bad.review.error };
     var sources = new Map(), res = { created: 0, updated: 0, ignored: 0, history: 0 };
+    var allocateId = allocateImportIds(state, rows);
+    var progress = rows.some(function (row) {
+      return row.cand.structured && Array.isArray(row.cand.structured.logs);
+    }) ? indexImportLogs(state) : null;
     rows.forEach(function (d) {
       if (!sources.has(d.meta)) sources.set(d.meta, newSource(d.meta || {}));
       var src = sources.get(d.meta), action = model.importAction(d);
       if (action === 'ignore') { res.ignored++; src.stats.ignored++; return; }
       var item = action === 'update' ? model.itemById(state, d.itemId) : null;
-      var c = d.cand, date = c.date;
+      var c = d.cand, date = c.date, data = c.structured;
       if (c.sourceRow) src.acceptedRows.push(c.sourceRow);
       /* 同一天有多条时，也不能未经确认重开本批刚刚关闭的事项。 */
-      var history = item && (d.review.protect || !model.isOpen(item)) && !d.allowUpdate;
+      var history = item && (d.keepCurrentState || d.review.protect || !model.isOpen(item)) && !d.allowUpdate;
       if (item) {
+        model.rememberItemOrigin(state, item);
         res.updated++;
         src.stats.updated++;
       } else {
-        item = model.createItem(state, { title: c.title, createdAt: date, updatedAt: date });
+        item = createdItem(state, c, allocateId(data), src);
         res.created++;
         src.stats.created++;
       }
       if (history) {
         res.history++;
       } else {
-        item.directionId = d.directionId;
-        item.role = d.role;
-        item.category = d.category;
-        item.status = d.status;
-        if (d.nextStep) item.nextStep = d.nextStep;
-        if (item.status === '已完成') {
-          if (!item.doneAt) item.doneAt = date;
-        } else {
-          item.doneAt = null;
+        var previousStatus = item.status;
+        applyImportLabels(state.settings, item, d, action);
+        if (data) applyStructuredFields(item, d, data);
+        else if (d.nextStep) item.nextStep = d.nextStep;
+        if (data && data.doneAt !== undefined) {
+          item.doneAt = data.doneAt;
+        } else if (!data || action === 'new' || item.status !== previousStatus) {
+          if (item.status === '已完成') {
+            if (!item.doneAt) item.doneAt = date;
+          } else {
+            item.doneAt = null;
+          }
         }
       }
       item.sourceIds = item.sourceIds || [];
       if (item.sourceIds.indexOf(src.id) < 0) item.sourceIds.push(src.id);
       item.comm = item.comm || [];
-      if (c.count > 0) item.comm.push({ date: date, count: c.count, sourceId: src.id });
-      var last = latestDate(item);
-      model.appendLog(state, item, progressText(c), date, src.id, 'import');
-      item.updatedAt = date > last ? date : last;
+      if (data && Array.isArray(data.comm)) appendStructuredComm(item, data.comm, src, d.includeDuplicate);
+      else if (c.count > 0) item.comm.push({ date: date, count: c.count, sourceId: src.id });
+      if (data && Array.isArray(data.logs)) {
+        appendStructuredLogs(state, item, data.logs, src, progress, d.includeDuplicate);
+      } else if (!data || c.summary) {
+        var log = model.appendLog(state, item, progressText(c), date, src.id, 'import');
+        if (progress) progress.remember(log);
+      }
+      if (!data || !history) {
+        var last = latestDate(item);
+        item.updatedAt = data && data.updatedAt ? data.updatedAt : date > last ? date : last;
+      }
     });
     sources.forEach(function (src, meta) {
       if (!src.acceptedRows.length || (meta && meta.rowCount === src.acceptedRows.length)) delete src.acceptedRows;

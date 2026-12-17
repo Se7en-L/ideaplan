@@ -456,12 +456,16 @@
       ]
     };
     var dirName = function (it) { return model.dir(state, it.directionId).name; };
+    var sourceIndex = model.indexSources(state), logIndex = model.indexLogs(state);
     var detail = {
       name: '事项明细',
-      columns: ['编号', '标题', '方向', '类别', '状态', '角色', '负责人', '创建日期', '完成日期', '本期进展记录', '科技价值', '业务增量', '下一步'],
+      columns: ['编号', '标题', '方向', '类别', '状态', '角色', '负责人', '创建日期', '完成日期', '本期进展记录', '科技价值', '业务增量', '下一步',
+        '所属周', '归属日期', '归属月份', '归属来源'],
       rows: b.active.slice().sort(function (a, c) { return strategicFirst(state, a, c); }).map(function (it) {
+        var origin = model.itemOrigin(state, it, sourceIndex, logIndex);
         return [it.id, it.title, dirName(it), it.category, it.status, it.role, it.owner, it.createdAt, it.doneAt && it.doneAt <= b.asOf ? it.doneAt : '',
-          b.logs[it.id].length, it.valueTech, it.valueBiz, it.nextStep];
+          b.logs[it.id].length, it.valueTech, it.valueBiz, it.nextStep, origin.week, origin.date, origin.month,
+          [origin.basis, origin.sourceName].filter(Boolean).join(' · ')];
       })
     };
     var results = {

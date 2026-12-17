@@ -52,9 +52,7 @@
         if (tab) { app.navigate(tab); return; }
         var w = t.getAttribute('data-week');
         if (w) {
-          app.week = +w === 0 ? util.weekKey() : util.weekKey(util.addDays(util.weekStart(app.week), 7 * (+w)));
-          renderTopbar();
-          show();
+          app.setWeek(+w === 0 ? util.weekKey() : util.weekKey(util.addDays(util.weekStart(app.week), 7 * (+w))));
           return;
         }
       }
@@ -89,6 +87,14 @@
   }
 
   app.refresh = function () { renderTopbar(); show(); };
+
+  app.setWeek = function (week) {
+    if (week === app.week) return;
+    var start = util.weekStart(week);
+    if (!start || util.weekKey(start) !== week) return;
+    app.week = week;
+    app.refresh();
+  };
 
   app.navigate = function (id, params) {
     app.params = params || null;
@@ -129,12 +135,15 @@
       Object.keys(draft).forEach(function (key) { it[key] = draft[key]; });
     }
     drawerId = item ? item.id : null;
-    var logs = model.logsOf(state, it.id).slice().sort(function (a, b) {
+    var itemLogs = Object.create(null);
+    itemLogs[it.id] = model.logsOf(state, it.id);
+    var logs = itemLogs[it.id].slice().sort(function (a, b) {
       return a.date < b.date ? 1 : a.date > b.date ? -1 : b.at - a.at;
     });
     var others = state.items.filter(function (x) { return x.id !== it.id; }).sort(byId);
+    var sources = model.indexSources(state);
     var srcNames = (it.sourceIds || []).map(function (sid) {
-      var x = model.sourceById(state, sid);
+      var x = sources[sid];
       return x ? x.name : '';
     }).filter(Boolean);
     var h = '<div class="backdrop" data-act="close"></div><div class="drawer" role="dialog">'
@@ -149,7 +158,7 @@
       + '<div class="field"><label>类别</label><select class="input" id="d-cat">' + ui.categoryOptions(state, it.category) + '</select></div>'
       + '<div class="field"><label>状态</label><select class="input" id="d-status">' + ui.options(s.statuses, it.status) + '</select></div>'
       + '</div>'
-      + '<div class="field"><label>下一步</label><input class="input" id="d-next" value="' + util.esc(it.nextStep) + '"></div>'
+      + '<div class="field"><label for="d-next">下一步</label><textarea class="input" id="d-next" rows="2">\n' + util.esc(it.nextStep) + '</textarea></div>'
       + '<div class="form-row">'
       + '<div class="field"><label>截止日期</label><input class="input" id="d-due" type="date" value="' + util.esc(it.dueDate) + '"></div>'
       + '<div class="field"><label>负责人</label><input class="input" id="d-owner" value="' + util.esc(it.owner) + '"></div>'
@@ -165,12 +174,13 @@
     }
     h += '</div>';
     if (!isNew) {
+      h += originHTML(model.itemOrigin(state, it, sources, itemLogs), it);
       h += '<div class="section-title">进展记录（' + logs.length + '）</div>';
       h += logs.length
         ? '<ul class="logs">' + logs.map(function (l) {
-          var src = l.sourceId ? model.sourceById(state, l.sourceId) : null;
+          var src = l.sourceId ? sources[l.sourceId] : null;
           return '<li><div class="meta">' + util.esc(l.date) + (src ? ' · 来自 ' + util.esc(src.name) : '')
-            + '<span class="del" data-log="' + l.id + '" title="删除这条记录">删除</span></div>'
+            + '<span class="del" data-log="' + util.esc(l.id) + '" title="删除这条记录">删除</span></div>'
             + '<div>' + util.esc(l.text).replace(/\n/g, '<br>') + '</div></li>';
         }).join('') + '</ul>'
         : '<p class="muted small">还没有进展记录</p>';
@@ -186,6 +196,17 @@
     }
     h += '</div>';
     document.getElementById('drawer-root').innerHTML = h;
+  }
+
+  function originHTML(origin, item) {
+    var range = origin.week && util.weekLabel(origin.week);
+    return '<div class="section-title">所属周</div><div id="item-origin" class="small">'
+      + (origin.week ? '<b>' + util.esc(origin.week) + '</b> <span class="muted">（' + util.esc(range) + '）</span>'
+        + '<div class="muted">归属日期 ' + util.esc(origin.date) + ' · ' + util.esc(origin.basis)
+        + (origin.sourceName ? ' · ' + util.esc(origin.sourceName) : '') + '</div>'
+        : '<span class="muted">缺少可用的归属日期</span>')
+      + (item.createdAt ? '<div id="item-created-at" class="muted">创建时间 ' + util.esc(util.createdTimeLabel(item)) + '</div>' : '')
+      + '</div>';
   }
 
   function readForm() {

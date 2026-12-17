@@ -31,6 +31,15 @@
   util.toDateKey = function (d) {
     return d.getFullYear() + '-' + util.pad(d.getMonth() + 1) + '-' + util.pad(d.getDate());
   };
+  util.createdTimeLabel = function (item) {
+    var original = item.createdAtTime;
+    if (typeof original === 'string' && original) return original;
+    if (typeof original === 'number') {
+      var time = new Date(original);
+      if (!isNaN(time.getTime())) return time.toISOString();
+    }
+    return item.createdAt || '';
+  };
   util.addDays = function (d, n) {
     var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
     x.setDate(x.getDate() + n);

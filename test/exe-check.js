@@ -98,7 +98,7 @@ async function main() {
     child = await launch(port);
     console.log('exe 已启动：http://127.0.0.1:' + port + '/   进程 ' + child.pid);
     var health = await api(port, 'GET', '/api/health');
-    expect('健康检查正常，版本和数据目录都对', health.status === 200 && health.json.version === '1.3.1' && health.json.dataFile === path.join(dataDir, 'workbench.json'), JSON.stringify(health.json));
+    expect('健康检查正常，版本和数据目录都对', health.status === 200 && health.json.version === '1.4.0' && health.json.dataFile === path.join(dataDir, 'workbench.json'), JSON.stringify(health.json));
     var page = await api(port, 'GET', '/');
     expect('能提供页面', page.status === 200 && page.text.indexOf('数字化工作台') >= 0 && page.text.indexOf('VD.sync') >= 0, page.status + '，' + page.text.length + ' 字节');
 

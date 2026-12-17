@@ -84,6 +84,7 @@
 
     /* 事项指向了不存在的方向或类别时（例如手工改过数据），退回兜底方向和默认类别 */
     var ids = Object.create(null), fbId = model.fallbackDir(s).id;
+    var sourcesById, logsByItem;
     s.directions.forEach(function (d) { ids[d.id] = 1; });
     state.items.forEach(function (it) {
       var match = /^I-(\d+)$/.exec(it.id);
@@ -92,6 +93,11 @@
       if (!Array.isArray(it.sourceIds)) it.sourceIds = [];
       if (!ids[it.directionId]) it.directionId = fbId;
       if (!model.categoryByName(s, it.category)) it.category = s.defaultCategoryOther;
+      if (!it.origin && it.sourceIds.length && !sourcesById) {
+        sourcesById = model.indexSources(state);
+        logsByItem = model.indexLogs(state);
+      }
+      model.rememberItemOrigin(state, it, sourcesById, logsByItem);
     });
     return state;
   }
@@ -114,6 +120,10 @@
       dates.forEach(function (key) {
         if (item[key] != null && item[key] !== '' && !dateValid(item[key])) throw new Error(item.id + ' 的日期无效（' + key + '）');
       });
+      if (item.origin !== undefined && (!object(item.origin) || !dateValid(item.origin.date) ||
+          typeof item.origin.basis !== 'string' || typeof item.origin.sourceName !== 'string')) {
+        throw new Error(item.id + ' 的归属日期或来源无效');
+      }
       if (item.comm !== undefined && (!Array.isArray(item.comm) || item.comm.some(function (entry) {
         return !object(entry) || !dateValid(entry.date);
       }))) throw new Error(item.id + ' 的沟通记录无效');

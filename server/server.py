@@ -36,7 +36,7 @@ except ImportError:  # 不是 Windows
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
 
-VERSION = '1.3.1'
+VERSION = '1.4.0'
 APP = 'vd-workbench'
 HOST = '127.0.0.1'
 DEFAULT_PORT = 18765

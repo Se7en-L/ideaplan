@@ -1,0 +1,34 @@
+{
+  "generatedAt": "2026-12-14T09:00:00+08:00",
+  "items": [
+    {
+      "id": "I-0900",
+      "title": "渠道对接复核",
+      "createdAt": "2026-11-26T09:20:00+08:00",
+      "updatedAt": "2026-12-11",
+      "dueDate": "2026-12-22",
+      "status": "进行中",
+      "nextStep": "与数据室确认联调验收人员",
+      "owner": "张明",
+      "directionId": "direct",
+      "category": "团队管理",
+      "role": "直接产出",
+      "valueTech": "使用统一请求模板复用接口校验规则",
+      "valueBiz": "减少重复准备联调数据的工作"
+    }
+  ],
+  "logs": [
+    {
+      "id": "L-example-1",
+      "itemId": "I-0900",
+      "date": "2026-11-26",
+      "text": "与业务方确认接入范围。"
+    },
+    {
+      "id": "L-example-2",
+      "itemId": "I-0900",
+      "date": "2026-12-11",
+      "text": "完成第一轮联调。\n待确认正式验收参与人。"
+    }
+  ]
+}

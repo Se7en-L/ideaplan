@@ -140,6 +140,49 @@ test('已关闭的事项不参与匹配', function () {
   var m = model.findMatch(s, '渠道接口联调排期仍未确定');
   assert.ok(!m || m.item.title !== '渠道数据接口对接');
 });
+test('批量标题索引保留单条评分、零分结果与摘要折扣', function () {
+  var s = matchState(), batch = model.prepareMatching(s);
+  var input = [
+    { title: '渠道接口联调排期仍未确定' },
+    { title: '发来一条新消息', summary: '挽损看板指标口径与资产部达成一致' },
+    { title: 'AI 代码助手上线', summary: '催收策略配置平台正在验收' },
+    { title: '零', summary: '差异内容完全不相关' },
+    { title: '' }
+  ];
+  input.forEach(function (cand) {
+    var best = null;
+    s.items.forEach(function (item) {
+      var score = Math.max(model.matchScore(s, cand.title, item),
+        0.8 * model.matchScore(s, cand.title + ' ' + (cand.summary || ''), item));
+      if (!best || score > best.score) best = { item: item, score: score };
+    });
+    var actual = model.findMatch(s, cand, batch);
+    assert.strictEqual(actual.item, best.item);
+    assert.strictEqual(actual.score, best.score);
+  });
+});
+test('标题匹配分数接近时列出其他事项，有明确编号时直接采用', function () {
+  var s = newState();
+  var first = model.createItem(s, { title: '候鸟客户授信试算一期', status: '进行中' });
+  var second = model.createItem(s, { title: '候鸟客户授信试算二期', status: '进行中' });
+  var cand = { title: '候鸟客户授信试算完成联调', date: util.nowKey(), type: '进展' };
+  var batch = model.prepareMatching(s);
+  var row = model.suggest(s, cand, batch);
+  row.cand = cand;
+  assert.strictEqual(row.itemId, first.id);
+  assert.strictEqual(row.matchInfo.alternatives[0].itemId, second.id);
+  model.reviewImports(s, [row]);
+  assert.strictEqual(row.review.level, 'conflict');
+  assert.ok(row.review.notes.some(function (note) { return note.indexOf(second.id) >= 0; }));
+
+  var specified = Object.assign({ itemId: second.id }, cand);
+  row = model.suggest(s, specified, batch);
+  row.cand = specified;
+  assert.strictEqual(row.itemId, second.id);
+  assert.strictEqual(row.matchInfo.explicit, true);
+  model.reviewImports(s, [row]);
+  assert.strictEqual(row.review.level, 'clear');
+});
 
 console.log('导入建议');
 test('文件指定了 itemId 就按指定走', function () {
@@ -476,6 +519,80 @@ test('空文件和坏文件给出错误', function () {
   assert.strictEqual(importer.parse('{"foo": 1}', 'a.json').ok, false);
 });
 
+test('结构化 JSON 保留创建时间、清空的下一步、日期、归属和两处进展数组', function () {
+  var created = '2026-12-01T09:35:22+08:00';
+  var r = importer.parse(JSON.stringify({
+    items: [{
+      id: 'I-0031', title: '存档事项', createdAt: '2026-12-01', createdAtTime: created,
+      updatedAt: '2026-12-13', doneAt: null, dueDate: '2026-12-30', status: '进行中',
+      directionId: 'direct', role: '直接产出', category: '团队管理', owner: '小周',
+      nextStep: '', todo: '不应覆盖显式的空下一步', valueTech: '完成配置', valueBiz: '改善流程',
+      origin: { date: '2026-12-07', basis: '文件生成日期', sourceName: '来源.json' },
+      comm: [{ date: '2026-12-05', count: 4 }],
+      logs: [{ id: 'L-01', date: '2026-12-03', text: '核对\n原始数据', kind: 'manual', at: 1796263200000 }]
+    }],
+    logs: [{ itemId: 'i31', date: '2026-12-10', text: '补充产出' }]
+  }), '事项.json');
+  assert.strictEqual(r.ok, true, r.error);
+  var c = r.candidates[0], it = c.structured;
+  assert.deepStrictEqual([c.itemId, c.date, c.todo], ['I-0031', '2026-12-13', '']);
+  assert.deepStrictEqual([it.id, it.title, it.createdAt, it.createdAtTime, it.updatedAt, it.dueDate, it.doneAt, it.nextStep],
+    ['I-0031', '存档事项', '2026-12-01', created, '2026-12-13', '2026-12-30', null, '']);
+  assert.deepStrictEqual(it.logs, [
+    { id: 'L-01', date: '2026-12-03', text: '核对\n原始数据', kind: 'manual', at: 1796263200000 },
+    { date: '2026-12-10', text: '补充产出' }
+  ]);
+  assert.deepStrictEqual(it.comm, [{ date: '2026-12-05', count: 4 }]);
+  assert.deepStrictEqual(it.origin, { date: '2026-12-07', basis: '文件生成日期', sourceName: '来源.json' });
+});
+
+test('结构化数组支持中文字段、外部编号及毫秒时间戳', function () {
+  var stamp = new Date(2026, 11, 3, 9, 30).getTime();
+  var r = importer.parse(JSON.stringify({
+    matters: [{ id: 'EXT-9', 标题: '历史事项', 创建时间: stamp, 下一步: '交接资料',
+      进展记录: [{ 日期: '2026-12-08', 内容: '比对结果' }, { 日期: '2026-12-06', 内容: '创建流程' }] }],
+    logs: [{ itemId: 'EXT-9', date: '2026-12-09', text: '准备交接' }]
+  }), '接收历史.json');
+  assert.strictEqual(r.ok, true, r.error);
+  var c = r.candidates[0];
+  assert.deepStrictEqual([c.itemId, c.date, c.todo, c.structured.id, c.structured.createdAt, c.structured.createdAtTime],
+    ['', '2026-12-09', '交接资料', 'EXT-9', '2026-12-03', stamp]);
+  assert.strictEqual(c.structured.logs.length, 3);
+  var direct = importer.parse(JSON.stringify([{ title: '精确创建时间', createdAt: '2026-12-03 10:50' }]), '历史.json');
+  assert.strictEqual(direct.candidates[0].structured.createdAtTime, '2026-12-03 10:50');
+});
+
+test('结构化事项也可用“事项编号”连接文件顶层进展并保留编号', function () {
+  var r = importer.parse(JSON.stringify({
+    items: [{ '事项编号': 'I-0900', '标题': '联调', '创建时间': '2026-12-09', '下一步': '验收' }],
+    '进展记录': [{ '事项编号': 'I-0900', '日期': '2026-12-10', '内容': '接入成功' }]
+  }), '结构化事项.json');
+  assert.ok(r.ok, r.error);
+  assert.strictEqual(r.candidates[0].structured.id, 'I-0900');
+  assert.deepStrictEqual(r.candidates[0].structured.logs, [{ date: '2026-12-10', text: '接入成功' }]);
+});
+test('结构化 JSON 报告错误的日期和无法关联的进展，备份保留独立恢复入口', function () {
+  function parse(item, logs) {
+    var file = { items: [item] };
+    if (logs) file.logs = logs;
+    return importer.parse(JSON.stringify(file), '验收.json');
+  }
+  var badDate = parse({ title: '过往事项', createdAt: '2026-02-30 09:00' });
+  assert.strictEqual(badDate.ok, false);
+  assert.ok(badDate.error.indexOf('第 1 条事项') >= 0 && badDate.error.indexOf('createdAt') >= 0);
+  var badLog = parse({ title: '过往事项', progressLogs: [{ text: '缺少日子' }] });
+  assert.strictEqual(badLog.ok, false);
+  assert.ok(badLog.error.indexOf('第 1 条进展') >= 0);
+  var badClock = parse({ title: '过往事项', createdAt: '2026-12-03 25:90' });
+  assert.strictEqual(badClock.ok, false);
+  var orphan = parse({ id: 'I-0031', title: '过往事项' }, [{ itemId: 'I-0032', date: '2026-12-03', text: '缺少关联' }]);
+  assert.strictEqual(orphan.ok, false);
+  assert.ok(orphan.error.indexOf('找不到关联事项') >= 0 && orphan.error.indexOf('I-0032') >= 0);
+  var backup = importer.parse(JSON.stringify(newState()), '工作台备份.json');
+  assert.strictEqual(backup.ok, false);
+  assert.strictEqual(backup.backup, true);
+});
+
 console.log('导入落库');
 test('新建、更新、忽略都写入正确，并留下来源和进展记录', function () {
   var s = seed();
@@ -516,6 +633,189 @@ function importRows(state, input, name) {
     return Object.assign(model.suggest(state, c), { cand: c, meta: parsed.meta });
   });
 }
+test('结构化 JSON 保存创建时间、事项字段及多条原始进展和沟通量', function () {
+  var s = newState(), created = '2026-11-03T15:30:00+08:00';
+  var data = {
+    generatedAt: '2026-12-04 10:00',
+    items: [{
+      id: 'I-0050',
+      title: '完成测试的项目',
+      createdAt: created,
+      updatedAt: '2026-11-25',
+      dueDate: '2026-11-30',
+      doneAt: '2026-11-22',
+      nextStep: '归档\n通知项目组',
+      directionId: 'ai',
+      category: '团队管理',
+      role: '直接产出',
+      status: '已完成',
+      owner: '陈琳',
+      valueTech: '验证可复用性',
+      valueBiz: '节省交接成本',
+      summary: '只作预览，不合成记录',
+      logs: [{ id: 'L-structured-1', date: '2026-11-03', text: '启动\n签字记录', kind: 'manual', at: 100 }],
+      comm: [{ date: '2026-11-03', count: 2 }, { date: '2026-11-22', count: 4 }]
+    }],
+    logs: [{ itemId: 'I-0050', id: 'L-structured-2', date: '2026-11-22', text: '验收', at: 200 }]
+  };
+  var rows = importRows(s, data, '结构化事项.json');
+  assert.strictEqual(model.commitBatch(s, rows).created, 1);
+  var it = s.items[0];
+  assert.deepStrictEqual([it.id, it.createdAt, it.createdAtTime, it.updatedAt, it.doneAt, it.dueDate, it.nextStep],
+    ['I-0050', '2026-11-03', created, '2026-11-25', '2026-11-22', '2026-11-30', '归档\n通知项目组']);
+  assert.deepStrictEqual([it.directionId, it.category, it.role, it.status, it.owner, it.valueTech, it.valueBiz],
+    ['ai', '团队管理', '直接产出', '已完成', '陈琳', '验证可复用性', '节省交接成本']);
+  assert.deepStrictEqual(s.logs.map(function (l) { return [l.id, l.itemId, l.date, l.text, l.at]; }), [
+    ['L-structured-1', it.id, '2026-11-03', '启动\n签字记录', 100],
+    ['L-structured-2', it.id, '2026-11-22', '验收', 200]
+  ]);
+  assert.ok(s.logs.every(function (l) { return l.sourceId === s.sources[0].id; }));
+  assert.strictEqual(s.logs[0].kind, 'manual');
+  assert.deepStrictEqual(it.comm.map(function (e) { return [e.date, e.count]; }), [['2026-11-03', 2], ['2026-11-22', 4]]);
+  assert.strictEqual(model.itemOrigin(s, it).date, '2026-12-04');
+  assert.strictEqual(model.createItem(s, { title: '随后手工新增' }).id, 'I-0051');
+  var restored = store.prepareImportJSON(JSON.stringify(s));
+  assert.strictEqual(restored.ok, true);
+  assert.deepStrictEqual(restored.state.items[0], it);
+  assert.deepStrictEqual(restored.state.logs, s.logs);
+});
+test('结构化 JSON 按编号匹配，保留可用编号并重挂新建事项的进展', function () {
+  var s = newState();
+  var existing = model.createItem(s, { title: '接口联调与上线验收事项', createdAt: '2026-11-22' });
+  var rows = importRows(s, [
+    { title: '使用流水号的新事项', createdAt: '2026-12-01' },
+    { id: 'I-0002', title: existing.title, createdAt: '2026-12-03', logs: [] },
+    { id: '外部编号', title: existing.title, createdAt: '2026-12-02', logs: [{ date: '2026-12-02', text: '来自外部编号的进展' }] }
+  ]);
+  assert.deepStrictEqual(rows.map(function (row) { return row.action; }), ['new', 'new', 'new']);
+  model.reviewImports(s, rows);
+  assert.ok(rows[2].review.notes.some(function (note) { return note.indexOf('分配台账编号') >= 0; }));
+  assert.strictEqual(model.commitBatch(s, rows).created, 3);
+  assert.deepStrictEqual(s.items.map(function (it) { return it.id; }), ['I-0001', 'I-0003', 'I-0002', 'I-0004']);
+  assert.strictEqual(s.logs.length, 1);
+  assert.strictEqual(s.logs[0].itemId, 'I-0004');
+});
+test('结构化更新保留省略字段，可显式清空下一步并跳过已入账的进展', function () {
+  var s = newState(), text = '这条进展内容相同';
+  var data = { id: 'I-0008', title: '对接验收', createdAt: '2026-11-20', updatedAt: '2026-12-06', doneAt: '2026-12-06',
+    status: '已完成', nextStep: '整理材料', owner: '归档人', valueBiz: '减少整理工作',
+    logs: [{ id: 'L-structured-3', date: '2026-12-06', text: text }, { id: 'L-structured-4', date: '2026-12-06', text: text }] };
+  assert.strictEqual(model.commitBatch(s, importRows(s, [data])).created, 1);
+  assert.strictEqual(s.logs.length, 2);
+  var old = importRows(s, [{ id: data.id, title: '补记较早验收', updatedAt: '2026-12-02', nextStep: '旧计划',
+    status: '进行中', owner: '旧负责人', logs: [{ date: '2026-12-02', text: '补充历史进展' }] }]);
+  assert.strictEqual(model.commitBatch(s, old).history, 1);
+  var item = s.items[0];
+  assert.deepStrictEqual([item.title, item.nextStep, item.owner, item.status, item.updatedAt],
+    [data.title, data.nextStep, data.owner, data.status, data.updatedAt]);
+  var fresh = { id: data.id, title: data.title, updatedAt: '2026-12-10', nextStep: '',
+    logs: data.logs.concat({ id: 'L-structured-5', date: '2026-12-10', text: '复查验收' }) };
+  var followUp = importRows(s, [fresh], '更新.json');
+  followUp[0].allowUpdate = true;
+  assert.strictEqual(model.commitBatch(s, followUp).updated, 1);
+  assert.deepStrictEqual([item.createdAt, item.doneAt, item.nextStep, item.owner, item.valueBiz, item.updatedAt],
+    [data.createdAt, data.doneAt, '', data.owner, data.valueBiz, fresh.updatedAt]);
+  assert.strictEqual(s.logs.length, 4);
+  assert.strictEqual(model.commitBatch(s, importRows(s, [fresh], '另存更新.json')).ignored, 1);
+  assert.strictEqual(s.logs.length, 4);
+});
+test('同批结构化更新只覆盖提供和手动选择的标签，异常映射在预览提示', function () {
+  var s = newState();
+  var it = model.createItem(s, { title: '核对清单', createdAt: '2026-12-01', updatedAt: '2026-12-01' });
+  var rows = importRows(s, [
+    { id: it.id, title: it.title, updatedAt: '2026-12-02', directionId: 'direct', category: '团队管理', status: '卡点', owner: '负责人' }
+  ], '结构更新1.json').concat(importRows(s, [
+    { id: it.id, title: it.title, updatedAt: '2026-12-02', role: '外部角色', dueDate: '2026-12-08', logs: [] }
+  ], '结构更新2.json'));
+  model.reviewImports(s, rows);
+  assert.ok(rows[1].review.notes.some(function (note) { return note.indexOf('外部角色') >= 0; }));
+  rows[1].role = '直接产出';
+  rows[1].editedLabels = { role: true };
+  assert.strictEqual(model.commitBatch(s, rows).updated, 2);
+  assert.deepStrictEqual([it.directionId, it.category, it.role, it.status, it.owner, it.dueDate],
+    ['direct', '团队管理', '直接产出', '卡点', '负责人', '2026-12-08']);
+  var mismatch = importRows(s, [{ id: it.id, title: it.title, status: '已完成', doneAt: null }]);
+  model.reviewImports(s, mismatch);
+  assert.ok(mismatch[0].review.notes.some(function (note) { return note.indexOf('状态和完成日期不一致') >= 0; }));
+  assert.strictEqual(model.commitBatch(s, mismatch).updated, 1);
+  assert.strictEqual(it.doneAt, null);
+});
+test('来源归属周按 ISO 跨年，归属月份按文件日，业务创建日期保留', function () {
+  var s = newState();
+  var rows = importRows(s, {
+    generatedAt: '2027-01-01T19:20:00+08:00', createdAt: '2026-12-31',
+    period: { to: '2026-12-20' },
+    items: [{ title: '年末审核', date: '2026-12-10' }]
+  }, '总结_2026-12-14_2026-12-20.json');
+  assert.strictEqual(model.commitBatch(s, rows).created, 1);
+  assert.strictEqual(s.items[0].createdAt, '2026-12-10');
+  assert.deepStrictEqual(model.itemOrigin(s, s.items[0]), {
+    date: '2027-01-01', week: '2026-W53', month: '2027-01', basis: '文件生成日期', sourceName: rows[0].meta.name
+  });
+  var followUp = importRows(s, {
+    generatedAt: '2027-01-15 09:00', items: [{ itemId: s.items[0].id, title: '跟进已完成', date: '2027-01-10' }]
+  }, '第二份总结.json');
+  assert.strictEqual(model.commitBatch(s, followUp).updated, 1);
+  assert.strictEqual(model.itemOrigin(s, s.items[0]).date, '2027-01-01');
+});
+test('来源归属依次使用文件内创建、周期截止、文件名、文件修改日期和事项创建日期', function () {
+  var modified = new Date(2027, 0, 4, 9).getTime();
+  [
+    [{ generatedAt: '2026-02-30', createdAt: '2026-12-30' }, '总结_2026-12-28.json', modified, '2026-12-30', '文件内创建日期'],
+    [{ period: { to: '2026-12-27' } }, '总结_2026-12-28.json', modified, '2026-12-27', '来源周期截止日期'],
+    [{}, '总结_2026-12-27_2026-12-28.json', modified, '2026-12-28', '文件名日期'],
+    [{}, '总结_2026-02-30.json', modified, '2027-01-04', '文件最后修改日期'],
+    [{}, '无日期.json', undefined, '2026-12-10', '事项创建日期']
+  ].forEach(function (values) {
+    var s = newState();
+    var parsed = importer.parse('\ufeff' + JSON.stringify(Object.assign(values[0], {
+      items: [{ title: '核对清单', date: '2026-12-10' }]
+    })), values[1], values[2]);
+    var c = parsed.candidates[0];
+    model.commit(s, parsed.meta, [Object.assign(model.suggest(s, c), { cand: c })]);
+    var origin = model.itemOrigin(s, s.items[0]);
+    assert.deepStrictEqual([origin.date, origin.basis, origin.sourceName], values.slice(3).concat(values[1]));
+    assert.strictEqual(s.sources[0].fileModifiedAt, values[2] ? '2027-01-04' : undefined);
+  });
+  var text = importer.parse('# 周度总结 2026-12-27 至 2026-12-31\n- 核对清单 | 2026-12-27', '总结.md', modified);
+  var s = newState(), c = text.candidates[0];
+  model.commit(s, text.meta, [Object.assign(model.suggest(s, c), { cand: c })]);
+  assert.strictEqual(model.itemOrigin(s, s.items[0]).date, '2026-12-31');
+});
+test('手工事项附加来源和合并时，保留目标事项的创建周', function () {
+  var s = newState();
+  var manual = model.createItem(s, { title: '手工记的事项', createdAt: '2026-12-10' });
+  var dated = importRows(s, {
+    generatedAt: '2027-01-04 08:00',
+    items: [{ title: '一项新交付', date: '2026-12-17' }, { itemId: manual.id, title: '后来补上的反馈', date: '2026-12-10' }]
+  });
+  assert.strictEqual(model.commitBatch(s, dated).updated, 1);
+  var imported = s.items[1];
+  assert.strictEqual(model.itemOrigin(s, manual).date, '2026-12-10');
+  assert.strictEqual(model.mergeInto(s, imported.id, manual.id), true);
+  assert.strictEqual(model.itemOrigin(s, manual).date, '2026-12-10');
+});
+test('读旧备份时按创建日关联记录推断归属，证据不足则保留事项创建日期', function () {
+  var s = newState();
+  var a = model.createItem(s, { title: '旧版导入', createdAt: '2026-12-10' });
+  var b = model.createItem(s, { title: '旧版手工', createdAt: '2026-12-10' });
+  var c = model.createItem(s, { title: '缺少关联进展', createdAt: '2026-12-10' });
+  var source = { id: 'S-test', name: '跨年总结.json', generatedAt: '2027-01-01', stats: { created: 1, updated: 1, ignored: 0 } };
+  s.sources.push(source);
+  [a, b, c].forEach(function (item) {
+    item.sourceIds = [source.id];
+    delete item.origin;
+  });
+  model.appendLog(s, a, '导入时的进展', a.createdAt, source.id, 'import');
+  model.appendLog(s, b, '创建当日手工进展', b.createdAt, null, 'manual');
+  model.appendLog(s, b, '后来添加的来源', b.createdAt, source.id, 'import');
+  var raw = JSON.stringify(s), result = store.prepareImportJSON(raw);
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(JSON.stringify(s), raw);
+  assert.deepStrictEqual(result.state.items.map(function (item) { return item.origin.date; }), ['2027-01-01', '2026-12-10', '2026-12-10']);
+  result.state.sources[0].generatedAt = '2027-01-02';
+  assert.deepStrictEqual(result.state.items.map(function (item) { return model.itemOrigin(result.state, item).date; }), ['2027-01-01', '2026-12-10', '2026-12-10']);
+});
 test('原文件改名或同批重复选择，只导入一次，进展和沟通量不重复', function () {
   var s = seed(), file = fs.readFileSync(path.join(root, 'samples', '输入文件示例.json'), 'utf8');
   var first = importRows(s, file), again = importRows(s, file, '改名.json');
@@ -539,6 +839,25 @@ test('同一文件上次忽略的行可以单独补录，补录后全部跳过',
   var before = JSON.stringify(s);
   assert.strictEqual(model.commitBatch(s, importRows(s, input)).ignored, 8);
   assert.strictEqual(JSON.stringify(s), before);
+});
+test('分批确认保留整批预览的历史保护，并可补齐同一文件的剩余行', function () {
+  var s = matchState(), item = s.items[0];
+  item.nextStep = '保留当前任务';
+  var input = [
+    { itemId: item.id, date: '2026-11-20', type: '风险', title: '排期未定', todo: '旧任务' },
+    { itemId: item.id, date: '2026-12-10', title: '接口已完成', todo: '归档' }
+  ];
+  var rows = importRows(s, input);
+  model.reviewImports(s, rows);
+  assert.strictEqual(rows[0].review.protect, true);
+  var chosen = Object.assign({}, rows[0], { keepCurrentState: rows[0].review.protect });
+  assert.strictEqual(model.commitBatch(s, [chosen]).history, 1);
+  assert.deepStrictEqual([item.status, item.nextStep, s.logs.length], ['进行中', '保留当前任务', 1]);
+  assert.deepStrictEqual(s.sources[0].acceptedRows, [1]);
+  rows[1].nextStep = '核对后归档';
+  assert.strictEqual(model.commitBatch(s, [rows[1]]).updated, 1);
+  assert.deepStrictEqual([item.status, item.doneAt, item.nextStep, s.logs.length], ['已完成', '2026-12-10', '核对后归档', 2]);
+  assert.strictEqual(model.commitBatch(s, importRows(s, input)).ignored, 2);
 });
 test('日报和周报中同一事项同日正文重复可手工保留，不影响同日的另一条进展', function () {
   var s = matchState(), a = { itemId: 'I-0001', date: '2026-12-03', title: '日报', summary: '已确定排期', count: 5 };
@@ -706,6 +1025,27 @@ test('需要关注：卡点、逾期、缺下一步，战略方向优先', funct
   var list = model.attention(s);
   assert.deepStrictEqual(list.map(function (x) { return x.item.id; }), [a.id, c.id, b.id]);
   assert.ok(list[1].reasons.indexOf('缺下一步') >= 0);
+});
+
+test('看板的到期清单跟随所选周，只显示仍在办且在边界内的事项', function () {
+  var s = newState();
+  var first = model.createItem(s, { title: '周一截止', dueDate: '2026-12-07' });
+  var last = model.createItem(s, { title: '周日截止', dueDate: '2026-12-13' });
+  model.createItem(s, { title: '上一周截止', dueDate: '2026-12-06' });
+  var next = model.createItem(s, { title: '下一周截止', dueDate: '2026-12-14' });
+  model.createItem(s, { title: '当周已完成', status: '已完成', doneAt: '2026-12-12', dueDate: '2026-12-10' });
+  var week = model.dashboard(s, '2026-W50');
+  assert.deepStrictEqual(week.due.map(function (item) { return item.id; }), [first.id, last.id]);
+  assert.strictEqual(week.totals.done, 1);
+  assert.deepStrictEqual(model.dashboard(s, '2026-W51').due.map(function (item) { return item.id; }), [next.id]);
+});
+test('超过两周未更新使用当前日期，刚满十四天和已关闭事项均排除', function () {
+  var s = newState();
+  function earlier(days) { return util.toDateKey(util.addDays(util.today(), -days)); }
+  var old = model.createItem(s, { title: '十五天未更新', updatedAt: earlier(15) });
+  model.createItem(s, { title: '正好十四天', updatedAt: earlier(14) });
+  model.createItem(s, { title: '已搁置一个月', status: '已搁置', updatedAt: earlier(30) });
+  assert.deepStrictEqual(model.dashboard(s, util.weekKey()).stale.map(function (item) { return item.id; }), [old.id]);
 });
 
 console.log('事项操作与存储');
@@ -1033,6 +1373,25 @@ mtest('Excel 的各张表：十张，数字和清单与统计结果一致', func
   assert.strictEqual(sheets[8].rows.length, 1);
   assert.ok(sheets[9].rows.some(function (r) { return r[0] === '下期重点'; }));
   assert.strictEqual(sheets[6].rows.length, 12);
+});
+mtest('Excel 明细可按首次来源日期比较周和月，业务创建日保持原值', function () {
+  var s = newState();
+  var parsed = importer.parse(JSON.stringify({
+    generatedAt: '2027-01-01 18:00',
+    items: [{ title: '年末联调', date: '2026-12-10', summary: '核验接入结果' }]
+  }), '跨年总结.json');
+  model.commit(s, parsed.meta, parsed.candidates.map(function (cand) {
+    var decision = model.suggest(s, cand);
+    decision.cand = cand;
+    return decision;
+  }));
+  var b = stats.period(s, 'month', '2026-12');
+  var sheet = stats.sheets(s, b)[7];
+  assert.strictEqual(b.totals.created, 1);
+  assert.deepStrictEqual(sheet.columns.slice(-4), ['所属周', '归属日期', '归属月份', '归属来源']);
+  assert.strictEqual(sheet.rows[0][7], '2026-12-10');
+  assert.deepStrictEqual(sheet.rows[0].slice(-4, -1), ['2026-W53', '2027-01-01', '2027-01']);
+  assert.ok(sheet.rows[0].slice(-1)[0].indexOf('跨年总结.json') >= 0);
 });
 test('Excel 文件：zip 结构完整，每个文件的校验值正确，表头加粗，特殊字符被转义', function () {
   var bin = xlsx.build([

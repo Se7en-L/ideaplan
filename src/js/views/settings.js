@@ -218,6 +218,8 @@
     });
   }
 
+  v.restoreBackup = function (text) { replaceFromJSON(text, true); };
+
   function dataHTML() {
     var onServer = VD.sync && VD.sync.mode === 'server';
     return '<div class="card"><div class="card-head"><h3>数据</h3></div>' + dataPlaceHTML()
@@ -466,7 +468,7 @@
     var file = e.target.files[0];
     e.target.value = '';
     util.readText(file).then(function (text) {
-      replaceFromJSON(text, true);
+      v.restoreBackup(text);
     }).catch(function (err) { util.toast(err.message || '读取文件失败'); });
   });
 })(typeof window !== 'undefined' ? window : globalThis);
