@@ -5,7 +5,7 @@ var vm = require('vm');
 var assert = require('assert');
 
 var root = path.join(__dirname, '..');
-['util', 'model', 'store', 'sync', 'importer', 'prompt', 'demo', 'stats', 'xlsx'].forEach(function (name) {
+['util', 'model', 'store', 'sync', 'importer', 'prompt', 'demo', 'value', 'stats', 'xlsx'].forEach(function (name) {
   vm.runInThisContext(fs.readFileSync(path.join(root, 'src', 'js', name + '.js'), 'utf8'), { filename: name + '.js' });
 });
 var VD = globalThis.VD;
@@ -1068,6 +1068,24 @@ test('合并事项：进展记录和沟通量带过去，原事项删除', funct
   assert.strictEqual(model.logsOf(s, b.id).length, 2);
   assert.strictEqual(b.comm.length, 1);
 });
+test('合并和完整备份保留两件事项的价值档案及证据', function () {
+  var state = newState();
+  var from = model.createItem(state, { title: '原事项' });
+  var to = model.createItem(state, { title: '目标事项' });
+  var evidence = model.appendLog(state, from, '交付验收', '2026-12-04');
+  from.achievement = { problem: '人工核对耗时', contribution: '协调上线', outcome: '缩短处理时间', logIds: [evidence.id],
+    sourceIds: [], uses: ['月报'], updatedAt: '2026-12-04' };
+  to.achievement = { problem: '统计口径不统一', contribution: '', outcome: '', logIds: [], sourceIds: [],
+    uses: ['述职'], updatedAt: '2026-12-03' };
+  assert.strictEqual(model.mergeInto(state, from.id, to.id), true);
+  assert.strictEqual(state.items.length, 1);
+  assert.ok(to.achievement.problem.indexOf('人工核对耗时') >= 0 && to.achievement.problem.indexOf('统计口径不统一') >= 0);
+  assert.deepStrictEqual(to.achievement.uses.slice().sort(), ['月报', '述职'].sort());
+  assert.deepStrictEqual(to.achievement.logIds, [evidence.id]);
+  assert.strictEqual(evidence.itemId, to.id);
+  assert.strictEqual(store.importJSON(JSON.stringify(state)).ok, true);
+  assert.deepStrictEqual(model.itemById(store.state, to.id).achievement, to.achievement);
+});
 test('导出再导入，数据不变', function () {
   store.state = seed();
   var n = store.state.items.length;
@@ -1090,6 +1108,33 @@ test('提示词包含三个战略方向，清单只列在办事项', function ()
   assert.ok(ready.indexOf('2026-12-10 至 2026-12-16') >= 0);
   assert.ok(ready.slice(-list.length) === list, '合并提示词时直接附上在办事项');
   assert.ok(ready.indexOf('【粘贴工作台') < 0);
+});
+test('爱工作提示词从当前方向、类别和台账生成，保留摘要导入格式', function () {
+  var state = newState(), period = { from: '2026-12-15', fromTime: '12:00', to: '2026-12-18', toTime: '18:00' };
+  var dir = model.addDirection(state, { name: '部门治理', strategic: false, keywords: '权限、审计' });
+  model.updateDirection(state, 'other', { name: '常规工作' });
+  model.renameCategory(state, '公共事项', '运营例务');
+  model.updateCategory(state, '运营例务', { keywords: '业务巡检', types: '待办、风险' });
+  var open = model.createItem(state, { title: '复核权限\n与异常', directionId: dir.id, createdAt: '2026-10-01' });
+  model.createItem(state, { title: '搁置验收', directionId: dir.id, status: '已搁置' });
+  var prompt = VD.prompt.summaryTemplate(state, period);
+  ['部门治理（非战略方向） · 关键词 权限、审计', '常规工作（兜底方向）',
+    '运营例务 · 对应类型 待办、风险 · 关键词 业务巡检', '非战略方向用「运营例务」',
+    '2026-12-15 12:00 至 2026-12-18 18:00', '总结_2026-12-15_2026-12-18.json',
+    '【部门治理】\n' + open.id + ' 复核权限 与异常'].forEach(function (text) {
+    assert.ok(prompt.indexOf(text) >= 0, text);
+  });
+  assert.ok(!/公共事项|搁置验收|【粘贴工作台/.test(prompt));
+  var example = JSON.parse(prompt.slice(prompt.indexOf('\n{'), prompt.indexOf('\n\n三、')));
+  assert.deepStrictEqual(example.period, { from: period.from, to: period.to });
+  example.generatedAt = '2026-12-18 18:00';
+  example.items[0].date = period.to;
+  example.items[0].itemId = open.id;
+  var parsed = importer.parse(JSON.stringify(example), '总结.json');
+  assert.strictEqual(parsed.candidates[0].itemId, open.id);
+  assert.strictEqual(parsed.candidates[0].structured, undefined);
+  model.setStatus(state, open, '已完成');
+  assert.ok(VD.prompt.summaryTemplate(state, period).endsWith('（当前没有在办事项）'));
 });
 
 /* ---------- 月度统计 ---------- */
@@ -1333,6 +1378,42 @@ mtest('短摘要：三项成果、协调去重、复盘覆盖、下期到期优�
   assert.ok(changed.includes('月底发版') && !changed.includes('一月验收'));
   assert.ok(!stats.summary(s, b, []).includes('一月验收'));
 });
+mtest('项目管理版：区分期内进展和当前状态，按月、按年生成', function () {
+  var s = newState();
+  var risk = mk(s, {
+    title: '对接验收', created: '2026-11-08', status: '卡点', dueDate: '2026-12-10', owner: '李华',
+    nextStep: '约联调窗口', logs: [['2026-11-11', '十一月进展'], ['2026-12-17', '未发生的进展']]
+  });
+  mk(s, { title: '本期完成', created: '2026-11-01', done: '2026-11-17', status: '已完成', vb: '验收时间缩短' });
+  mk(s, { title: '旧待办', created: '2026-10-08', status: '卡点', dueDate: '2026-11-01' });
+  mk(s, { title: '后来创建', created: '2026-12-02', dueDate: '2027-01-06', nextStep: '验收' });
+  var historical = stats.project(s, stats.period(s, 'month', '2026-11'));
+  [
+    '# 2026年11月 项目管理版', '期内活动截至 2026-11-30', '2026-11-11 十一月进展', '2026-11-17 完成 · 验收时间缩短',
+    '状态截至 2026-12-16', '逾期 6 天', '约联调窗口', risk.id, '李华'
+  ].forEach(function (snippet) { assert.ok(historical.includes(snippet), snippet); });
+  assert.ok(!/旧待办|后来创建|未发生的进展/.test(historical));
+  var current = stats.project(s, stats.period(s, 'month', '2026-12'));
+  assert.ok(current.includes('旧待办') && current.includes('2027-01-06'));
+  assert.ok(!/本期完成|未发生的进展/.test(current));
+  assert.ok(stats.project(s, stats.period(s, 'year', '2026')).startsWith('# 2026年度 项目管理版'));
+  var future = stats.project(s, stats.period(s, 'month', '2027-01'));
+  assert.ok(future.includes('所选时期尚未开始') && !future.includes('后来创建'));
+});
+mtest('项目管理版：展示已完成事项的档案成果和本期证据', function () {
+  var s = newState();
+  var item = mk(s, { title: '完成验收', created: '2026-11-01', done: '2026-11-16', status: '已完成' });
+  s.sources.push({ id: 'S-1', name: '十一月纪要.json' }, { id: 'S-2', name: '十二月纪要.json' });
+  var evidence = model.appendLog(s, item, '归档验收凭证', '2026-11-10', 'S-1', 'import');
+  model.appendLog(s, item, '验收通过', '2026-11-16', null, 'import');
+  var later = model.appendLog(s, item, '下期补记', '2026-12-01', 'S-2', 'import');
+  assert.ok(VD.value.save(s, item, { outcome: '交付耗时缩短 30%', logIds: [evidence.id, later.id] }));
+  var report = stats.project(s, stats.period(s, 'month', '2026-11'));
+  ['档案成果 交付耗时缩短 30%', '档案证据 2026-11-10 归档验收凭证', '2026-11-16 验收通过', '十一月纪要.json'].forEach(function (snippet) {
+    assert.ok(report.includes(snippet), snippet);
+  });
+  assert.ok(!/十二月纪要|下期补记/.test(report));
+});
 mtest('文字稿：月度稿包含概览数字、分方向进展、成果清单、风险和下月重点', function () {
   var s = statsState();
   model.saveInvestment(s, '2026-W49', { direct: 50, collect: 20, ai: 10, other: 20 }, '');
@@ -1566,6 +1647,31 @@ test('由数据服务打开：从文件加载，之后的每次改动自动写�
   assert.strictEqual(hasTitle(srv.file.state, '新事项'), true);
   assert.deepStrictEqual([sync.dirty, sync.status, sync.rev], [false, 'idle', 'r1']);
   assert.strictEqual(JSON.parse(memory['vd.workbench.sync']).dirty, false);
+});
+test('后台自动导入只更新空闲页面，等待应答期间的本地改动仍保留', function () {
+  var srv = fakeServer(), callbacks = [], received = [];
+  srv.file = { rev: 'initial', state: stateOf(['既有事项']) };
+  syncSetup(srv);
+  store.init();
+  sync.info.workflow = true;
+  sync.transport = function (method, url, body, done) {
+    if (url.indexOf('/api/workflow/updates') === 0) return callbacks.push(done);
+    return srv.transport(method, url, body, done);
+  };
+  sync.pullAutomation(function (changed) { received.push(changed); });
+  callbacks.shift()(200, { rev: 'auto-1', state: stateOf(['既有事项', '后台导入一']) });
+  assert.strictEqual(sync.rev, 'auto-1');
+  assert.strictEqual(hasTitle(store.state, '后台导入一'), true);
+  assert.strictEqual(sync.dirty, false);
+  assert.strictEqual(puts(srv), 0);
+  sync.pullAutomation(function (changed) { received.push(changed); });
+  model.createItem(store.state, { title: '当前编辑' });
+  store.save();
+  callbacks.shift()(200, { rev: 'auto-2', state: stateOf(['后台导入二']) });
+  assert.strictEqual(sync.rev, 'auto-1');
+  assert.strictEqual(hasTitle(store.state, '当前编辑'), true);
+  assert.strictEqual(hasTitle(store.state, '后台导入二'), false);
+  assert.deepStrictEqual(received, [true, false]);
 });
 test('还没有数据文件的第一次使用：给出带演示的初始数据，并马上存成文件', function () {
   var srv = fakeServer();

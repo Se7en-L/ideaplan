@@ -98,7 +98,8 @@ async function main() {
     child = await launch(port);
     console.log('exe 已启动：http://127.0.0.1:' + port + '/   进程 ' + child.pid);
     var health = await api(port, 'GET', '/api/health');
-    expect('健康检查正常，版本和数据目录都对', health.status === 200 && health.json.version === '1.4.0' && health.json.dataFile === path.join(dataDir, 'workbench.json'), JSON.stringify(health.json));
+    expect('健康检查正常，版本和数据目录都对', health.status === 200 && health.json.version === '2.0.0' && health.json.workflow === true
+      && health.json.dataFile === path.join(dataDir, 'workbench.json'), JSON.stringify(health.json));
     var page = await api(port, 'GET', '/');
     expect('能提供页面', page.status === 200 && page.text.indexOf('数字化工作台') >= 0 && page.text.indexOf('VD.sync') >= 0, page.status + '，' + page.text.length + ' 字节');
 
@@ -127,6 +128,26 @@ async function main() {
     expect('重新启动时留了当天的快照', snaps.length === 1, snaps.join(', '));
     var snap = await api(port, 'POST', '/api/snapshot', { rev: after.json.rev });
     expect('按新版接口留快照，返回同一数据版本', snap.status === 200 && snap.json.rev === after.json.rev && fs.existsSync(snap.json.file));
+
+    var from = '2026-12-08', to = '2026-12-12';
+    var task = await api(port, 'POST', '/api/workflow/tasks', { from: from, to: to, rev: after.json.rev });
+    expect('exe 能生成待处理任务', task.status === 201 && task.json.status === 'pending');
+    if (task.status !== 201) throw new Error(JSON.stringify(task.json));
+    var fixture = { format: 'iwork-summary', version: 1, taskId: task.json.id, period: { from: from, to: to },
+      items: [{ itemId: 'I-0001', title: 'exe 写入的事项', date: to, type: '进展', summary: '桌面端自动入账' }] };
+    var uploading = task.json.output + '.part';
+    fs.writeFileSync(uploading, JSON.stringify(fixture), 'utf8');
+    fs.renameSync(uploading, task.json.output);
+    var deadline = Date.now() + 14000, workflow;
+    do {
+      workflow = (await api(port, 'GET', '/api/workflow')).json;
+      if (workflow.tasks.some(function (row) { return row.id === task.json.id && row.status === 'completed'; })) break;
+      await new Promise(function (resolve) { setTimeout(resolve, 250); });
+    } while (Date.now() < deadline);
+    var disk = JSON.parse(fs.readFileSync(path.join(dataDir, 'workbench.json'), 'utf8'));
+    expect('未打开浏览器时 exe 会自动入账并归档任务和结果', disk.logs.some(function (row) { return row.text === '桌面端自动入账'; })
+      && workflow.tasks.some(function (row) { return row.id === task.json.id && row.status === 'completed'; })
+      && workflow.files.some(function (row) { return row.taskId === task.json.id && row.status === 'imported'; }));
   } catch (e) {
     console.log('检查失败：' + ((e && e.message) || e));
     failed++;

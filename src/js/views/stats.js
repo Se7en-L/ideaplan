@@ -17,6 +17,14 @@
     active: '每个月有创建、完成或进展记录的事项数，按方向分色',
     done: '每个月完成的事项数，按方向分色'
   };
+  var DRAFTS = {
+    summary: {
+      name: '短摘要', prefix: '工作摘要_',
+      make: function (state, b) { return stats.summary(state, b, view.plans[b.key]); }
+    },
+    project: { name: '项目管理版', prefix: '项目管理汇报_', make: stats.project },
+    draft: { name: '完整素材稿', prefix: '工作总结素材_', make: stats.draft }
+  };
 
   /* 用户改过的内容按时期和稿件类型暂存在当前页，切换台账时一并清掉。 */
   var view, root;
@@ -41,6 +49,10 @@
     }
     var trend = stats.trend(state, view.type, view.key);
     root.innerHTML = '<div class="view">' + html(state, b, trend) + '</div>';
+    if (view.draft) {
+      var key = draftKey();
+      root.querySelector('#draft-text').value = key in view.edits ? view.edits[key] : DRAFTS[view.draft].make(state, b, trend);
+    }
     root.firstChild.addEventListener('click', onClick);
     root.firstChild.addEventListener('input', function (e) {
       if (e.target.id === 'draft-text') view.edits[draftKey()] = e.target.value;
@@ -89,7 +101,7 @@
       + '<div class="grid grid-2">' + resultsHTML(state, b) + focusHTML(state, b) + '</div>'
       + '<div class="grid grid-2">' + riskHTML(b) + nextHTML(state, b) + '</div>'
       + notesHTML()
-      + (view.draft ? draftHTML(state, b, trend) : '');
+      + (view.draft ? draftHTML(b) : '');
   }
 
   /* 口径和限制：默认收起，点开才看 */
@@ -117,8 +129,7 @@
       + '<span class="spacer"></span>'
       + '<span class="stats-asof">数据截至 ' + b.asOf + '</span>'
       + '<button class="btn btn-primary" data-act="xlsx">导出 Excel</button>'
-      + '<button class="btn" data-act="summary">短摘要</button>'
-      + '<button class="btn" data-act="draft">完整素材稿</button>'
+      + draftButtons(false)
       + '</div>';
   }
 
@@ -363,18 +374,24 @@
       }).join('') + '</details>';
   }
 
-  function draftHTML(state, b, trend) {
-    var short = view.draft === 'summary', key = draftKey();
-    var text = key in view.edits ? view.edits[key] : short ? stats.summary(state, b, view.plans[b.key]) : stats.draft(state, b, trend);
-    return '<div class="card" id="draft-panel"><div class="card-head mid"><h3>' + (short ? '短摘要' : '完整素材稿') + '</h3><div class="btn-row draft-actions">'
-      + '<button class="btn btn-sm" data-act="' + (short ? 'draft' : 'summary') + '">' + (short ? '完整素材稿' : '短摘要') + '</button>'
+  function draftButtons(inPanel) {
+    return Object.keys(DRAFTS).filter(function (id) { return !inPanel || id !== view.draft; }).map(function (id) {
+      return '<button class="btn' + (inPanel ? ' btn-sm' : '') + '" data-act="' + id + '"'
+        + (inPanel ? '' : ' aria-pressed="' + (id === view.draft) + '"') + '>' + DRAFTS[id].name + '</button>';
+    }).join('');
+  }
+
+  function draftHTML(b) {
+    var name = DRAFTS[view.draft].name;
+    return '<div class="card" id="draft-panel"><div class="card-head mid"><h3>' + name + '</h3><div class="btn-row draft-actions">'
+      + draftButtons(true)
       + '<button class="btn btn-sm btn-primary" data-act="copy-draft">复制全文</button>'
       + '<button class="btn btn-sm" data-act="save-draft">保存为 .md</button>'
       + '<button class="btn btn-sm" data-act="regenerate">重新生成</button>'
       + '<button class="btn btn-sm" data-act="close-draft">收起</button></div></div>'
-      + (short ? plansHTML(b) : '')
-      + '<p class="muted small draft-note">可直接编辑。手改稿仅在本页暂存，后续台账更新请点“重新生成”。刷新或关闭网页前请保存。</p>'
-      + '<textarea class="input code draft-text" id="draft-text" spellcheck="false">' + util.esc(text) + '</textarea></div>';
+      + (view.draft === 'summary' ? plansHTML(b) : '')
+      + '<p class="muted small draft-note">各版本和时期独立保留编辑内容。刷新或关闭网页前请保存。需要按最新台账重写时，可重新生成。</p>'
+      + '<textarea class="input code draft-text" id="draft-text" aria-label="' + name + '正文" spellcheck="false"></textarea></div>';
   }
 
   /* ---------- 操作 ---------- */
@@ -444,7 +461,7 @@
       util.downloadBytes(name, xlsx.build(stats.sheets(state, b, trend)),
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       util.toast('已导出 ' + name);
-    } else if (act === 'draft' || act === 'summary' || act === 'regenerate') {
+    } else if (act === 'regenerate' || Object.prototype.hasOwnProperty.call(DRAFTS, act)) {
       if (act === 'regenerate') {
         if (draftKey() in view.edits && !global.confirm('重新生成会覆盖这份手改稿，继续吗？')) return;
         delete view.edits[draftKey()];
@@ -456,7 +473,7 @@
     } else if (act === 'copy-draft') {
       util.copyText(readDraft(), function (ok) { util.toast(ok ? '已复制' : '复制失败，请在文本框里手动全选复制'); });
     } else if (act === 'save-draft') {
-      var file = (view.draft === 'summary' ? '工作摘要_' : '工作总结素材_') + fileKey(view) + '.md';
+      var file = DRAFTS[view.draft].prefix + fileKey(view) + '.md';
       util.download(file, readDraft(), 'text/markdown');
       util.toast('已保存 ' + file);
     } else if (act === 'close-draft') {

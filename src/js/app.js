@@ -7,13 +7,15 @@
   var TABS = [
     { id: 'dashboard', label: '方向看板' },
     { id: 'stats', label: '月度统计' },
+    { id: 'value', label: '价值档案' },
     { id: 'importer', label: '导入' },
+    { id: 'workflow', label: '任务与自动导入' },
     { id: 'ledger', label: '事项台账' },
     { id: 'review', label: '周复盘' },
     { id: 'settings', label: '设置' }
   ];
   var app = (VD.app = { week: util.weekKey(), current: 'dashboard', params: null });
-  var drawerId = null;
+  var drawerId = null, drawerBaseline = null;
 
   app.start = function () {
     /* 数据在文件里时要先向本地数据服务加载，所以先放一句提示，加载完再画页面 */
@@ -62,8 +64,10 @@
 
   function renderTopbar() {
     var h = '<div class="brand"><span class="brand-mark"></span><span class="brand-name">数字化工作台</span></div>'
-      + '<nav class="tabs">' + TABS.map(function (t) {
-        return '<button class="tab' + (t.id === app.current ? ' active' : '') + '" data-tab="' + t.id + '">' + t.label + '</button>';
+      + '<nav class="tabs" aria-label="工作台页面">' + TABS.map(function (t) {
+        var selected = t.id === app.current;
+        return '<button class="tab' + (selected ? ' active' : '') + '" data-tab="' + t.id + '"'
+          + (selected ? ' aria-current="page"' : '') + '>' + t.label + '</button>';
       }).join('') + '</nav>'
       + '<div class="top-right"><div class="weeknav" id="weeknav"></div>'
       + (store.state.demo ? '<span class="pill-demo" title="当前是演示数据，在设置里可以清空">演示数据</span>' : '')
@@ -88,6 +92,19 @@
 
   app.refresh = function () { renderTopbar(); show(); };
 
+  app.canRefreshForAutomation = function () {
+    var drawer = document.getElementById('drawer-root'), active = document.activeElement;
+    var view = VD.views[app.current];
+    return drawer && !drawer.firstChild
+      && !(active && (active.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName)))
+      && (!view.canRefreshForAutomation || view.canRefreshForAutomation());
+  };
+
+  app.refreshAutomation = function () {
+    renderTopbar();
+    if (app.current !== 'workflow') VD.views[app.current].render(document.getElementById('view'));
+  };
+
   app.setWeek = function (week) {
     if (week === app.week) return;
     var start = util.weekStart(week);
@@ -111,6 +128,7 @@
 
   app.closeDrawer = function () {
     drawerId = null;
+    drawerBaseline = null;
     var drawer = document.getElementById('drawer-root');
     if (drawer) drawer.innerHTML = '';
   };
@@ -174,6 +192,7 @@
     }
     h += '</div>';
     if (!isNew) {
+      h += '<div class="section-title">价值档案</div><button class="btn" data-act="open-value">查看或编辑档案</button>';
       h += originHTML(model.itemOrigin(state, it, sources, itemLogs), it);
       h += '<div class="section-title">进展记录（' + logs.length + '）</div>';
       h += logs.length
@@ -188,7 +207,7 @@
       if (srcNames.length) h += '<div class="section-title">来源文件</div><p class="muted small">' + util.esc(srcNames.join('、')) + '</p>';
       if (others.length) {
         h += '<div class="section-title">合并</div>'
-          + '<p class="muted small">如果这件事和另一件事重复了，可以合并过去。进展记录和沟通量都会带过去，本事项随后删除。</p>'
+          + '<p class="muted small">如果这件事和另一件事重复了，可以合并过去。进展、沟通记录、来源和价值档案会转到目标事项，本事项随后删除。</p>'
           + '<div class="log-add"><select class="input" id="d-merge">'
           + others.map(function (x) { return '<option value="' + x.id + '">' + util.esc(x.id + ' · ' + x.title) + '</option>'; }).join('')
           + '</select><button class="btn" data-act="merge">合并过去</button></div>';
@@ -196,6 +215,7 @@
     }
     h += '</div>';
     document.getElementById('drawer-root').innerHTML = h;
+    if (!draft) drawerBaseline = readForm();
   }
 
   function originHTML(origin, item) {
@@ -287,8 +307,15 @@
     if (act === 'toggle-done') {
       var closing = model.isOpen(item);
       saveItem(closing ? '已完成' : '进行中', closing ? '已保存并标记完成' : '已保存并恢复进行中');
+    } else if (act === 'open-value') {
+      var form = readForm();
+      var hasDraft = drawerBaseline && Object.keys(form).some(function (key) { return form[key] !== drawerBaseline[key]; })
+        || document.getElementById('d-log').value.trim();
+      if (hasDraft && !global.confirm('详情中有未保存的内容。离开并打开价值档案？')) return;
+      app.closeDrawer();
+      app.navigate('value', { itemId: item.id });
     } else if (act === 'delete') {
-      if (!global.confirm('删除「' + item.title + '」？它的进展记录会一起删除，无法恢复。')) return;
+      if (!global.confirm('删除「' + item.title + '」？它的进展记录和价值档案会一起删除。')) return;
       model.deleteItem(state, item.id);
       store.save();
       app.closeDrawer();

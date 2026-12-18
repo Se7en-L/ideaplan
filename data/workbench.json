@@ -1,0 +1,1859 @@
+{
+  "version": 1,
+  "seq": 37,
+  "demo": true,
+  "createdAt": 1797431362506,
+  "settings": {
+    "targetShare": 70,
+    "roles": [
+      "直接产出",
+      "支撑保障"
+    ],
+    "categories": [
+      {
+        "name": "汇报会议",
+        "keywords": [
+          "会议",
+          "晨会",
+          "周会",
+          "例会",
+          "月会",
+          "汇报",
+          "周报",
+          "月报",
+          "纪要",
+          "参会",
+          "开会",
+          "述职"
+        ],
+        "types": [
+          "会议"
+        ],
+        "support": true
+      },
+      {
+        "name": "公共事项",
+        "keywords": [
+          "考核",
+          "填报",
+          "材料合并",
+          "迎检",
+          "审计",
+          "科室"
+        ],
+        "types": [],
+        "support": true
+      },
+      {
+        "name": "临时事项",
+        "keywords": [
+          "协调",
+          "临时",
+          "配合",
+          "突发",
+          "故障",
+          "应急",
+          "支援"
+        ],
+        "types": [
+          "临时协调"
+        ],
+        "support": true
+      },
+      {
+        "name": "团队管理",
+        "keywords": [
+          "立项",
+          "结项",
+          "需求",
+          "团队",
+          "成员",
+          "面试",
+          "入职",
+          "排期",
+          "人力",
+          "绩效",
+          "导师"
+        ],
+        "types": [],
+        "support": false
+      }
+    ],
+    "defaultCategoryStrategic": "团队管理",
+    "defaultCategoryOther": "公共事项",
+    "statuses": [
+      "未开始",
+      "进行中",
+      "卡点",
+      "待投产",
+      "已完成",
+      "已搁置"
+    ],
+    "directions": [
+      {
+        "id": "direct",
+        "name": "直客融资",
+        "strategic": true,
+        "fallback": false,
+        "color": "#2f6fed",
+        "keywords": [
+          "直客",
+          "汽车金融",
+          "经销商",
+          "预审",
+          "放款",
+          "授信",
+          "车贷"
+        ]
+      },
+      {
+        "id": "collect",
+        "name": "催收挽损",
+        "strategic": true,
+        "fallback": false,
+        "color": "#e8891c",
+        "keywords": [
+          "催收",
+          "挽损",
+          "逾期",
+          "不良",
+          "资产保全",
+          "委外",
+          "预警"
+        ]
+      },
+      {
+        "id": "ai",
+        "name": "AI赋能",
+        "strategic": true,
+        "fallback": false,
+        "color": "#7c4dff",
+        "keywords": [
+          "AI",
+          "大模型",
+          "智能体",
+          "Agent",
+          "智能",
+          "提示词",
+          "数字员工",
+          "知识库"
+        ]
+      },
+      {
+        "id": "other",
+        "name": "非战略",
+        "strategic": false,
+        "fallback": true,
+        "color": "#98a2b3",
+        "keywords": []
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "I-0001",
+      "title": "直客申请流程重构",
+      "directionId": "direct",
+      "role": "直接产出",
+      "category": "团队管理",
+      "status": "进行中",
+      "nextStep": "本周内闭环流程评审意见",
+      "dueDate": "2026-12-19",
+      "owner": "张明",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-11-18",
+      "updatedAt": "2026-12-15",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-12-14",
+          "count": 18,
+          "sourceId": null
+        },
+        {
+          "date": "2026-12-08",
+          "count": 31,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-11-18",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0002",
+      "title": "线上预审能力上线",
+      "directionId": "direct",
+      "role": "直接产出",
+      "category": "团队管理",
+      "status": "待投产",
+      "nextStep": "准备投产材料，完成安全自查项",
+      "dueDate": "2026-12-21",
+      "owner": "张明",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-11-11",
+      "updatedAt": "2026-12-14",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-12-13",
+          "count": 22,
+          "sourceId": null
+        },
+        {
+          "date": "2026-12-06",
+          "count": 27,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-11-11",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0003",
+      "title": "渠道数据接口对接",
+      "directionId": "direct",
+      "role": "直接产出",
+      "category": "团队管理",
+      "status": "卡点",
+      "nextStep": "与数据室确认接口联调排期",
+      "dueDate": "2026-12-14",
+      "owner": "李华",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-11-25",
+      "updatedAt": "2026-12-12",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-12-12",
+          "count": 15,
+          "sourceId": null
+        },
+        {
+          "date": "2026-12-07",
+          "count": 26,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-11-25",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0004",
+      "title": "直客项目周例会",
+      "directionId": "direct",
+      "role": "支撑保障",
+      "category": "汇报会议",
+      "status": "进行中",
+      "nextStep": "周四 10:00，重点同步渠道接口卡点",
+      "dueDate": "",
+      "owner": "本人",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-11-06",
+      "updatedAt": "2026-12-10",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-12-10",
+          "count": 9,
+          "sourceId": null
+        },
+        {
+          "date": "2026-12-03",
+          "count": 9,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-11-06",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0005",
+      "title": "直客风控规则配置",
+      "directionId": "direct",
+      "role": "直接产出",
+      "category": "团队管理",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "张明",
+      "valueTech": "把 6 条风控规则从硬编码改成配置，新增规则不用发版",
+      "valueBiz": "规则调整周期从 2 周缩短到 1 天，本月新增 2 条反欺诈规则",
+      "createdAt": "2026-11-16",
+      "updatedAt": "2026-12-10",
+      "doneAt": "2026-12-10",
+      "sourceIds": [],
+      "comm": [],
+      "origin": {
+        "date": "2026-11-16",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0006",
+      "title": "经销商准入材料模板",
+      "directionId": "direct",
+      "role": "支撑保障",
+      "category": "团队管理",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "王芳",
+      "valueTech": "沉淀一套可复用的材料校验模板，接入 4 个必填项校验",
+      "valueBiz": "经销商准入材料一次通过率提升约 15%",
+      "createdAt": "2026-11-21",
+      "updatedAt": "2026-12-04",
+      "doneAt": "2026-12-04",
+      "sourceIds": [],
+      "comm": [],
+      "origin": {
+        "date": "2026-11-21",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0007",
+      "title": "催收策略配置平台",
+      "directionId": "collect",
+      "role": "直接产出",
+      "category": "团队管理",
+      "status": "进行中",
+      "nextStep": "组织需求评审",
+      "dueDate": "2026-12-23",
+      "owner": "陈静",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-11-28",
+      "updatedAt": "2026-12-14",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-12-14",
+          "count": 14,
+          "sourceId": null
+        },
+        {
+          "date": "2026-12-08",
+          "count": 20,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-11-28",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0008",
+      "title": "挽损看板指标口径",
+      "directionId": "collect",
+      "role": "直接产出",
+      "category": "团队管理",
+      "status": "卡点",
+      "nextStep": "与资产部确认统计口径",
+      "dueDate": "2026-12-15",
+      "owner": "陈静",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-12-02",
+      "updatedAt": "2026-12-11",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-12-11",
+          "count": 17,
+          "sourceId": null
+        },
+        {
+          "date": "2026-12-05",
+          "count": 12,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-12-02",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0009",
+      "title": "外包催收机构数据对接",
+      "directionId": "collect",
+      "role": "支撑保障",
+      "category": "团队管理",
+      "status": "进行中",
+      "nextStep": "等对方提供字段说明",
+      "dueDate": "2026-12-26",
+      "owner": "刘洋",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-11-30",
+      "updatedAt": "2026-12-08",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-12-08",
+          "count": 8,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-11-30",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0010",
+      "title": "催收话术库整理",
+      "directionId": "collect",
+      "role": "支撑保障",
+      "category": "团队管理",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "刘洋",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-11-24",
+      "updatedAt": "2026-12-13",
+      "doneAt": "2026-12-13",
+      "sourceIds": [],
+      "comm": [],
+      "origin": {
+        "date": "2026-11-24",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0011",
+      "title": "早期逾期预警模型上线",
+      "directionId": "collect",
+      "role": "直接产出",
+      "category": "团队管理",
+      "status": "未开始",
+      "nextStep": "准备立项材料",
+      "dueDate": "2027-01-05",
+      "owner": "陈静",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-12-11",
+      "updatedAt": "2026-12-11",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [],
+      "origin": {
+        "date": "2026-12-11",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0012",
+      "title": "客服会话摘要试点",
+      "directionId": "ai",
+      "role": "直接产出",
+      "category": "团队管理",
+      "status": "进行中",
+      "nextStep": "选定 2 个场景做对比测试",
+      "dueDate": "2026-12-22",
+      "owner": "周琪",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-12-04",
+      "updatedAt": "2026-12-15",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-12-15",
+          "count": 21,
+          "sourceId": null
+        },
+        {
+          "date": "2026-12-09",
+          "count": 16,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-12-04",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0013",
+      "title": "需求文档智能评审",
+      "directionId": "ai",
+      "role": "直接产出",
+      "category": "团队管理",
+      "status": "进行中",
+      "nextStep": "收集首批 10 份需求的试用反馈",
+      "dueDate": "",
+      "owner": "周琪",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-12-06",
+      "updatedAt": "2026-12-13",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-12-13",
+          "count": 12,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-12-06",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0014",
+      "title": "团队 AI 工具培训",
+      "directionId": "ai",
+      "role": "支撑保障",
+      "category": "团队管理",
+      "status": "进行中",
+      "nextStep": "下周三组织第二期",
+      "dueDate": "2026-12-22",
+      "owner": "周琪",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-12-07",
+      "updatedAt": "2026-12-09",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-12-09",
+          "count": 15,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-12-07",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0015",
+      "title": "代码助手推广",
+      "directionId": "ai",
+      "role": "支撑保障",
+      "category": "团队管理",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "周琪",
+      "valueTech": "完成代码助手在 3 个团队开通，编写使用规范和 20 个常用提示",
+      "valueBiz": "试点团队代码评审耗时下降约 20%",
+      "createdAt": "2026-11-26",
+      "updatedAt": "2026-12-08",
+      "doneAt": "2026-12-08",
+      "sourceIds": [],
+      "comm": [],
+      "origin": {
+        "date": "2026-11-26",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0016",
+      "title": "科室安全考核材料汇总",
+      "directionId": "other",
+      "role": "支撑保障",
+      "category": "公共事项",
+      "status": "进行中",
+      "nextStep": "催 2 个团队提交材料",
+      "dueDate": "2026-12-20",
+      "owner": "本人",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-12-10",
+      "updatedAt": "2026-12-15",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-12-15",
+          "count": 11,
+          "sourceId": null
+        },
+        {
+          "date": "2026-12-10",
+          "count": 24,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-12-10",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0017",
+      "title": "投产考核月度统计",
+      "directionId": "other",
+      "role": "支撑保障",
+      "category": "公共事项",
+      "status": "进行中",
+      "nextStep": "核对本月投产清单",
+      "dueDate": "2026-12-18",
+      "owner": "本人",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-12-12",
+      "updatedAt": "2026-12-14",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-12-14",
+          "count": 9,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-12-12",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0018",
+      "title": "需求价值考核材料合并",
+      "directionId": "other",
+      "role": "支撑保障",
+      "category": "公共事项",
+      "status": "进行中",
+      "nextStep": "合并 5 份团队材料",
+      "dueDate": "2026-12-21",
+      "owner": "本人",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-12-13",
+          "count": 14,
+          "sourceId": null
+        },
+        {
+          "date": "2026-12-08",
+          "count": 6,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-12-13",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0019",
+      "title": "团队周报汇总",
+      "directionId": "other",
+      "role": "支撑保障",
+      "category": "汇报会议",
+      "status": "进行中",
+      "nextStep": "周五 16:00 前发出",
+      "dueDate": "",
+      "owner": "本人",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-11-16",
+      "updatedAt": "2026-12-15",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-12-15",
+          "count": 13,
+          "sourceId": null
+        },
+        {
+          "date": "2026-12-09",
+          "count": 13,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-11-16",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0020",
+      "title": "月度人力成本填报",
+      "directionId": "other",
+      "role": "支撑保障",
+      "category": "公共事项",
+      "status": "未开始",
+      "nextStep": "月底前完成填报",
+      "dueDate": "2026-12-25",
+      "owner": "本人",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-12-14",
+      "updatedAt": "2026-12-14",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [],
+      "origin": {
+        "date": "2026-12-14",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0021",
+      "title": "新员工入职手续",
+      "directionId": "other",
+      "role": "支撑保障",
+      "category": "团队管理",
+      "status": "进行中",
+      "nextStep": "确认导师分配",
+      "dueDate": "2026-12-20",
+      "owner": "本人",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-12-08",
+      "updatedAt": "2026-12-10",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [],
+      "origin": {
+        "date": "2026-12-08",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0022",
+      "title": "跨科室临时协调：测试环境资源",
+      "directionId": "other",
+      "role": "支撑保障",
+      "category": "临时事项",
+      "status": "进行中",
+      "nextStep": "等测试科回复",
+      "dueDate": "",
+      "owner": "本人",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-12-14",
+      "updatedAt": "2026-12-14",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-12-14",
+          "count": 7,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-12-14",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0023",
+      "title": "团队晨会",
+      "directionId": "other",
+      "role": "支撑保障",
+      "category": "汇报会议",
+      "status": "进行中",
+      "nextStep": "每日 9:30",
+      "dueDate": "",
+      "owner": "本人",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-11-06",
+      "updatedAt": "2026-12-16",
+      "doneAt": null,
+      "sourceIds": [],
+      "comm": [],
+      "origin": {
+        "date": "2026-11-06",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0024",
+      "title": "经销商准入流程线上化",
+      "directionId": "direct",
+      "role": "直接产出",
+      "category": "团队管理",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "王芳",
+      "valueTech": "把 5 个纸质环节搬到线上，新增材料自动校验和进度提醒",
+      "valueBiz": "准入周期从 5 天缩短到 2 天，当季新增准入经销商 12 家",
+      "createdAt": "2026-09-11",
+      "updatedAt": "2026-09-29",
+      "doneAt": "2026-09-29",
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-09-21",
+          "count": 24,
+          "sourceId": null
+        },
+        {
+          "date": "2026-09-27",
+          "count": 18,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-09-11",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0025",
+      "title": "直客贷款合同电子签",
+      "directionId": "direct",
+      "role": "直接产出",
+      "category": "团队管理",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "张明",
+      "valueTech": "接入电子签章平台，申请、签约、放款全流程线上化",
+      "valueBiz": "纸质合同打印和邮寄成本降为零，签约时效提前 1 个工作日",
+      "createdAt": "2026-09-19",
+      "updatedAt": "2026-10-25",
+      "doneAt": "2026-10-25",
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-10-05",
+          "count": 30,
+          "sourceId": null
+        },
+        {
+          "date": "2026-10-20",
+          "count": 16,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-09-19",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0026",
+      "title": "渠道进件报文规范 2.0",
+      "directionId": "direct",
+      "role": "支撑保障",
+      "category": "团队管理",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "李华",
+      "valueTech": "统一 3 家渠道的进件报文格式，补齐 14 个字段校验规则",
+      "valueBiz": "渠道进件差错率从 3% 降到 1% 以内",
+      "createdAt": "2026-10-07",
+      "updatedAt": "2026-11-06",
+      "doneAt": "2026-11-06",
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-10-19",
+          "count": 12,
+          "sourceId": null
+        },
+        {
+          "date": "2026-11-01",
+          "count": 9,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-10-07",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0027",
+      "title": "直客客户画像标签",
+      "directionId": "direct",
+      "role": "直接产出",
+      "category": "团队管理",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "张明",
+      "valueTech": "基于行内数据加工 8 个客户标签，供线上预审规则调用",
+      "valueBiz": "试点渠道预审通过率提升 2 个百分点",
+      "createdAt": "2026-11-02",
+      "updatedAt": "2026-11-27",
+      "doneAt": "2026-11-27",
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-11-12",
+          "count": 15,
+          "sourceId": null
+        },
+        {
+          "date": "2026-11-24",
+          "count": 11,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-11-02",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0028",
+      "title": "委外催收佣金结算自动化",
+      "directionId": "collect",
+      "role": "支撑保障",
+      "category": "团队管理",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "刘洋",
+      "valueTech": "结算规则配置化，每月自动生成对账单和差异明细",
+      "valueBiz": "月度结算人工从 2 天降到半天",
+      "createdAt": "2026-09-15",
+      "updatedAt": "2026-10-20",
+      "doneAt": "2026-10-20",
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-09-29",
+          "count": 10,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-09-15",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0029",
+      "title": "早期逾期客户分层",
+      "directionId": "collect",
+      "role": "直接产出",
+      "category": "团队管理",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "陈静",
+      "valueTech": "按逾期天数和还款行为把客户分成 5 层，每月输出分层名单",
+      "valueBiz": "首轮催收触达率提升 6 个百分点",
+      "createdAt": "2026-10-11",
+      "updatedAt": "2026-11-13",
+      "doneAt": "2026-11-13",
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-10-23",
+          "count": 22,
+          "sourceId": null
+        },
+        {
+          "date": "2026-11-06",
+          "count": 14,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-10-11",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0030",
+      "title": "催收工单流转优化",
+      "directionId": "collect",
+      "role": "直接产出",
+      "category": "团队管理",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "陈静",
+      "valueTech": "重构工单流转的 9 个节点，增加超时自动升级",
+      "valueBiz": "工单平均处理时长下降 30%",
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-11-24",
+      "doneAt": "2026-11-24",
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-11-06",
+          "count": 19,
+          "sourceId": null
+        },
+        {
+          "date": "2026-11-18",
+          "count": 12,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-10-27",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0031",
+      "title": "还款提醒短信模板调整",
+      "directionId": "collect",
+      "role": "支撑保障",
+      "category": "临时事项",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "刘洋",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-11-16",
+      "updatedAt": "2026-11-20",
+      "doneAt": "2026-11-20",
+      "sourceIds": [],
+      "comm": [],
+      "origin": {
+        "date": "2026-11-16",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0032",
+      "title": "合同审查助手试点",
+      "directionId": "ai",
+      "role": "直接产出",
+      "category": "团队管理",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "周琪",
+      "valueTech": "用大模型抽取合同关键条款并标出风险点，人工复核",
+      "valueBiz": "法务初审单份耗时从 40 分钟降到 12 分钟",
+      "createdAt": "2026-09-23",
+      "updatedAt": "2026-10-31",
+      "doneAt": "2026-10-31",
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-10-09",
+          "count": 26,
+          "sourceId": null
+        },
+        {
+          "date": "2026-10-25",
+          "count": 17,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-09-23",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0033",
+      "title": "周报自动汇总脚本",
+      "directionId": "ai",
+      "role": "支撑保障",
+      "category": "汇报会议",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "周琪",
+      "valueTech": "把 5 个团队的周报按方向自动合并成一页",
+      "valueBiz": "每周汇总时间从 1 小时降到 10 分钟",
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-11-10",
+      "doneAt": "2026-11-10",
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-10-29",
+          "count": 8,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-10-17",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0034",
+      "title": "知识库问答机器人",
+      "directionId": "ai",
+      "role": "直接产出",
+      "category": "团队管理",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "周琪",
+      "valueTech": "基于科室知识库做检索问答，覆盖 200 条常见问题",
+      "valueBiz": "新员工重复咨询量下降约三成",
+      "createdAt": "2026-11-06",
+      "updatedAt": "2026-12-04",
+      "doneAt": "2026-12-04",
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-11-18",
+          "count": 20,
+          "sourceId": null
+        },
+        {
+          "date": "2026-11-30",
+          "count": 13,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-11-06",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0035",
+      "title": "三季度人力盘点",
+      "directionId": "other",
+      "role": "支撑保障",
+      "category": "公共事项",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "本人",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-09-29",
+      "updatedAt": "2026-10-06",
+      "doneAt": "2026-10-06",
+      "sourceIds": [],
+      "comm": [],
+      "origin": {
+        "date": "2026-09-29",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0036",
+      "title": "上半年需求价值考核",
+      "directionId": "other",
+      "role": "支撑保障",
+      "category": "公共事项",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "本人",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-10-13",
+      "updatedAt": "2026-10-29",
+      "doneAt": "2026-10-29",
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-10-23",
+          "count": 21,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-10-13",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    },
+    {
+      "id": "I-0037",
+      "title": "安全攻防演练配合",
+      "directionId": "other",
+      "role": "支撑保障",
+      "category": "公共事项",
+      "status": "已完成",
+      "nextStep": "",
+      "dueDate": "",
+      "owner": "本人",
+      "valueTech": "",
+      "valueBiz": "",
+      "createdAt": "2026-11-04",
+      "updatedAt": "2026-11-16",
+      "doneAt": "2026-11-16",
+      "sourceIds": [],
+      "comm": [
+        {
+          "date": "2026-11-10",
+          "count": 14,
+          "sourceId": null
+        }
+      ],
+      "origin": {
+        "date": "2026-11-04",
+        "basis": "事项创建日期",
+        "sourceName": ""
+      }
+    }
+  ],
+  "logs": [
+    {
+      "id": "L-mxq883ij1uzn",
+      "itemId": "I-0001",
+      "date": "2026-12-15",
+      "text": "流程评审会召开，收到 12 条意见，已闭环 9 条。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijazwm",
+      "itemId": "I-0001",
+      "date": "2026-12-07",
+      "text": "完成现状流程调研，输出发起环节的 3 个堵点。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ij2l2s",
+      "itemId": "I-0003",
+      "date": "2026-12-12",
+      "text": "数据室反馈本月资源紧张，渠道接口联调无法排入下周。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijnhwk",
+      "itemId": "I-0003",
+      "date": "2026-12-04",
+      "text": "接口字段初稿已发渠道方确认。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijzeyc",
+      "itemId": "I-0004",
+      "date": "2026-12-10",
+      "text": "周例会：同步预审上线准备情况，渠道接口排期仍待确认。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ij52sn",
+      "itemId": "I-0007",
+      "date": "2026-12-14",
+      "text": "策略配置平台需求初稿完成，待安排评审。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ij0sdm",
+      "itemId": "I-0008",
+      "date": "2026-12-11",
+      "text": "与资产部第一次对口径，挽回金额是否含本金未达成一致。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijkn2y",
+      "itemId": "I-0012",
+      "date": "2026-12-15",
+      "text": "完成 30 通测试通话，摘要准确率约 82%，待扩大样本。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijjg7s",
+      "itemId": "I-0013",
+      "date": "2026-12-13",
+      "text": "首批 5 名同事试用，反馈集中在误报偏多。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijcvjy",
+      "itemId": "I-0016",
+      "date": "2026-12-15",
+      "text": "已收到 3 个团队材料，还差 2 个团队。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijw7qu",
+      "itemId": "I-0017",
+      "date": "2026-12-14",
+      "text": "投产清单初版已出，与运维核对中。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijxxjy",
+      "itemId": "I-0024",
+      "date": "2026-09-19",
+      "text": "梳理 5 个纸质环节，确认 3 个可以自动校验的材料项。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ij8psc",
+      "itemId": "I-0024",
+      "date": "2026-09-25",
+      "text": "线上流程开发完成，进入联调。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijykqh",
+      "itemId": "I-0024",
+      "date": "2026-09-28",
+      "text": "两家经销商试用通过，流程切换上线。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ije4wq",
+      "itemId": "I-0025",
+      "date": "2026-10-03",
+      "text": "完成电子签章平台接口联调，签署回执可以实时回写。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijsym8",
+      "itemId": "I-0025",
+      "date": "2026-10-21",
+      "text": "法务确认电子合同与纸质合同具有同等效力。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ij40cb",
+      "itemId": "I-0026",
+      "date": "2026-10-19",
+      "text": "完成 3 家渠道的报文差异比对，整理出 21 处不一致。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ij7nxm",
+      "itemId": "I-0026",
+      "date": "2026-11-02",
+      "text": "规范 2.0 定稿，渠道方确认改造排期。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ij66bt",
+      "itemId": "I-0027",
+      "date": "2026-11-10",
+      "text": "完成 8 个标签的口径定义和取数逻辑。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijcchd",
+      "itemId": "I-0027",
+      "date": "2026-11-22",
+      "text": "标签接入预审规则，开始在试点渠道灰度。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ij2tho",
+      "itemId": "I-0028",
+      "date": "2026-09-27",
+      "text": "梳理 4 家委外机构的佣金规则，差异主要在阶梯比例。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijo8ab",
+      "itemId": "I-0028",
+      "date": "2026-10-15",
+      "text": "对账单模板和差异明细表定稿。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ij58o8",
+      "itemId": "I-0029",
+      "date": "2026-10-21",
+      "text": "分层口径定下来：按逾期天数分 3 段，按还款行为分 5 类。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ij06v4",
+      "itemId": "I-0029",
+      "date": "2026-11-08",
+      "text": "首份分层名单输出，与催收团队核对无误。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ij5r27",
+      "itemId": "I-0030",
+      "date": "2026-11-04",
+      "text": "现状梳理：工单平均经过 9 个节点，其中 3 处靠人工转派。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ij6j2e",
+      "itemId": "I-0030",
+      "date": "2026-11-19",
+      "text": "超时自动升级规则上线试运行。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijj4e6",
+      "itemId": "I-0031",
+      "date": "2026-11-18",
+      "text": "按监管最新要求调整 3 条短信模板，提交合规审核。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijcd0o",
+      "itemId": "I-0032",
+      "date": "2026-10-07",
+      "text": "完成 60 份历史合同的抽取测试，关键条款召回率约 90%。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijd77m",
+      "itemId": "I-0032",
+      "date": "2026-10-27",
+      "text": "法务确定人工复核流程，试点一个月。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijp5n1",
+      "itemId": "I-0033",
+      "date": "2026-10-27",
+      "text": "定下汇总模板：按方向和状态分组，异常事项单独列出。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijmnqi",
+      "itemId": "I-0033",
+      "date": "2026-11-08",
+      "text": "脚本在 5 个团队跑通，周报格式统一。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ij5fej",
+      "itemId": "I-0034",
+      "date": "2026-11-16",
+      "text": "知识库整理完 200 条问答对，覆盖制度和流程类问题。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijd5bu",
+      "itemId": "I-0034",
+      "date": "2026-12-01",
+      "text": "内测两周，回答准确率约 85%，开放给科室使用。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijc4eq",
+      "itemId": "I-0035",
+      "date": "2026-10-03",
+      "text": "各团队人力数据收齐，开始核对编制和在岗人数。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijkf2i",
+      "itemId": "I-0036",
+      "date": "2026-10-22",
+      "text": "收到 5 个团队的价值考核材料，开始合并打分。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijkwu3",
+      "itemId": "I-0036",
+      "date": "2026-10-27",
+      "text": "合并完成，提交科室审核。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ijhhz5",
+      "itemId": "I-0037",
+      "date": "2026-11-08",
+      "text": "完成测试环境资产梳理，提交演练靶机清单。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    },
+    {
+      "id": "L-mxq883ij8wyf",
+      "itemId": "I-0037",
+      "date": "2026-11-14",
+      "text": "演练发现 2 个弱口令账号，已整改。",
+      "sourceId": null,
+      "kind": "manual",
+      "at": 1797431362507
+    }
+  ],
+  "investments": [
+    {
+      "week": "2026-W32",
+      "shares": {
+        "direct": 18,
+        "collect": 12,
+        "ai": 4,
+        "other": 66
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W33",
+      "shares": {
+        "direct": 19,
+        "collect": 13,
+        "ai": 4,
+        "other": 64
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W34",
+      "shares": {
+        "direct": 19,
+        "collect": 14,
+        "ai": 5,
+        "other": 62
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W35",
+      "shares": {
+        "direct": 20,
+        "collect": 14,
+        "ai": 6,
+        "other": 60
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W36",
+      "shares": {
+        "direct": 21,
+        "collect": 15,
+        "ai": 6,
+        "other": 58
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W37",
+      "shares": {
+        "direct": 21,
+        "collect": 16,
+        "ai": 7,
+        "other": 56
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W38",
+      "shares": {
+        "direct": 22,
+        "collect": 16,
+        "ai": 8,
+        "other": 54
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W39",
+      "shares": {
+        "direct": 22,
+        "collect": 17,
+        "ai": 8,
+        "other": 53
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W40",
+      "shares": {
+        "direct": 23,
+        "collect": 17,
+        "ai": 9,
+        "other": 51
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W41",
+      "shares": {
+        "direct": 23,
+        "collect": 18,
+        "ai": 9,
+        "other": 50
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W42",
+      "shares": {
+        "direct": 23,
+        "collect": 18,
+        "ai": 10,
+        "other": 49
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W43",
+      "shares": {
+        "direct": 24,
+        "collect": 18,
+        "ai": 8,
+        "other": 50
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W44",
+      "shares": {
+        "direct": 24,
+        "collect": 18,
+        "ai": 8,
+        "other": 50
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W45",
+      "shares": {
+        "direct": 26,
+        "collect": 19,
+        "ai": 8,
+        "other": 47
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W46",
+      "shares": {
+        "direct": 27,
+        "collect": 20,
+        "ai": 9,
+        "other": 44
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W47",
+      "shares": {
+        "direct": 30,
+        "collect": 20,
+        "ai": 10,
+        "other": 40
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W48",
+      "shares": {
+        "direct": 31,
+        "collect": 21,
+        "ai": 11,
+        "other": 37
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W49",
+      "shares": {
+        "direct": 33,
+        "collect": 22,
+        "ai": 12,
+        "other": 33
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W50",
+      "shares": {
+        "direct": 35,
+        "collect": 23,
+        "ai": 12,
+        "other": 30
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    },
+    {
+      "week": "2026-W51",
+      "shares": {
+        "direct": 38,
+        "collect": 24,
+        "ai": 12,
+        "other": 26
+      },
+      "note": "",
+      "savedAt": 1797431362507
+    }
+  ],
+  "sources": [
+    {
+      "id": "S-demo-1",
+      "name": "总结_2026-12-10_2026-12-14.json",
+      "kind": "json",
+      "format": "iwork-summary",
+      "generatedAt": "2026-12-14 18:30",
+      "periodFrom": "2026-12-10",
+      "periodTo": "2026-12-14",
+      "email": 21,
+      "im": 143,
+      "importedAt": "2026-12-14",
+      "stats": {
+        "created": 3,
+        "updated": 6,
+        "ignored": 1
+      }
+    },
+    {
+      "id": "S-demo-2",
+      "name": "总结_2026-12-03_2026-12-07.json",
+      "kind": "json",
+      "format": "iwork-summary",
+      "generatedAt": "2026-12-07 18:30",
+      "periodFrom": "2026-12-03",
+      "periodTo": "2026-12-07",
+      "email": 17,
+      "im": 121,
+      "importedAt": "2026-12-07",
+      "stats": {
+        "created": 2,
+        "updated": 7,
+        "ignored": 0
+      }
+    }
+  ]
+}

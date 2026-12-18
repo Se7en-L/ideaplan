@@ -144,6 +144,45 @@ class PageTest(ServerCase):
         self.assertEqual(self.call('POST', '/api/other', body={})[0], 404)
 
 
+class WorkflowRoutesTest(ServerCase):
+    def test_task_routes_use_current_saved_items_and_validate_revision(self):
+        state = state_with(['在办事项', '已完成事项'])
+        state['items'][1]['status'] = '已完成'
+        _, _, saved, _ = self.put(state, None)
+        period = {'from': '2026-12-08', 'to': '2026-12-12'}
+        task_url = '/api/workflow/tasks'
+        self.assertEqual(self.call('POST', task_url, body=dict(period, rev='old'))[0], 409)
+        self.assertEqual(self.call('POST', task_url, body={'from': '2026-02-30', 'to': '2026-12-12'})[0], 400)
+        self.assertEqual(self.call('POST', task_url, body=period, headers={'Origin': 'http://outside.example'})[0], 403)
+        status, _, task, _ = self.call('POST', task_url, body=dict(period, rev=saved['rev']))
+        self.assertEqual(status, 201)
+        self.assertEqual(task['status'], 'pending')
+        report = self.call('GET', '/api/workflow')[2]
+        task_path = os.path.join(report['paths']['tasks'], task['fileName'])
+        task_payload = json.loads(read(task_path).decode('utf-8'))
+        self.assertEqual(task_payload['period'], period)
+        self.assertEqual(task_payload['taskId'], task['id'])
+        self.assertEqual([item['title'] for item in task_payload['openItems']], ['在办事项'])
+        self.assertEqual(task_payload['output']['path'], task['output'])
+        self.assertEqual(self.call('POST', '/api/workflow/open', body={'folder': 'backup'})[0], 400)
+        self.assertEqual(self.call('GET', '/api/workflow/file?name=missing.json')[0], 404)
+
+    def test_automation_refresh_does_not_accept_other_writers_or_overwrite_a_dirty_page(self):
+        rev, _ = self.store.save(state_with(['初始']), None)
+        next_rev, _ = self.store.save_automated(state_with(['初始', '后台导入']), rev)
+        newest, _ = self.store.save_automated(state_with(['初始', '后台导入', '又一次导入']), next_rev)
+        url = '/api/workflow/updates?rev=' + rev
+        status, _, data, _ = self.call('GET', url)
+        self.assertEqual((status, data['rev']), (200, newest))
+        self.assertEqual(len(data['state']['items']), 3)
+        status, _, data, _ = self.put(state_with(['页面正在编辑']), rev)
+        self.assertEqual((status, data['automation']), (409, True))
+        self.assertEqual(self.store.current()[0], newest)
+        actual, _ = self.store.save(state_with(['其他窗口已保存']), newest)
+        self.store.save_automated(state_with(['其他窗口已保存', '后台新导入']), actual)
+        self.assertEqual(self.call('GET', url)[2], {'changed': False})
+
+
 class StateTest(ServerCase):
     def test_save_then_read(self):
         """保存后文件内容正确，读回来一致"""

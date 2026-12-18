@@ -8,7 +8,7 @@ var path = require('path');
 var zlib = require('zlib');
 var crypto = require('crypto');
 
-var VERSION = '1.4.0';
+var VERSION = '2.0.0';
 var root = __dirname;
 /* 只打包这些内容。release/ 是输出目录，不在列表里，所以不会把自己打进去；
    data/ 是运行时生成的台账数据，也不打进去 */

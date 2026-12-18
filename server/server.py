@@ -25,8 +25,10 @@ import re
 import sys
 import threading
 import time
+import urllib.parse
 import urllib.request
 import webbrowser
+from collections import deque
 
 try:
     import ctypes
@@ -35,8 +37,9 @@ except ImportError:  # 不是 Windows
 
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
+from workbench_workflow import Workflow, WorkflowError, WorkflowRevisionError
 
-VERSION = '1.4.0'
+VERSION = '2.0.0'
 APP = 'vd-workbench'
 HOST = '127.0.0.1'
 DEFAULT_PORT = 18765
@@ -48,6 +51,7 @@ ANY_REV = object()
 LOG_MAX = 500 * 1024
 DATA_FILE = 'workbench.json'
 BACKUP_DIR = 'backup'
+INBOX_SCAN_SECONDS = 3
 
 
 class Fatal(Exception):
@@ -211,6 +215,8 @@ class Store(object):
         self.on_save = []
         self.notice = None  # 启动时发现的问题，给页面显示
         self.recovered_empty = False
+        self.automation_parents = deque(maxlen=128)
+        self.automation_tip = None
 
     def prepare(self):
         """建目录、检查能不能写、处理损坏的文件、留当天的第一份快照"""
@@ -304,7 +310,7 @@ class Store(object):
                 return None, None
             return token(raw), self._decode(raw)
 
-    def save(self, state, expect_rev):
+    def save(self, state, expect_rev, automated=False):
         """写入数据。文件当前的指纹和 expect_rev 不一致时抛 Conflict，文件保持不变"""
         if not self.valid(state):
             raise ValueError('结构不对：需要是一个对象，带 settings 和 items（事项数组）')
@@ -316,13 +322,32 @@ class Store(object):
             if cur_rev is not None and cur_state is None:
                 self._quarantine()  # 留存失败则停止覆盖
             self._atomic_write(raw)
-            self.log.write('已保存  rev=%s  事项 %d 条' % (token(raw), len(state['items'])))
+            rev = token(raw)
+            if not automated or self.automation_tip != cur_rev:
+                self.automation_parents.clear()
+            self.automation_tip = rev if automated else None
+            if automated:
+                self.automation_parents.append(cur_rev)
+            self.log.write('已保存  rev=%s  事项 %d 条' % (rev, len(state['items'])))
             for hook in self.on_save:
                 try:
                     hook(json.loads(raw.decode('utf-8')))
                 except Exception as e:  # 钩子出错不能影响保存
                     self.log.write('on_save 回调出错：%r' % (e,))
-            return token(raw), datetime.datetime.now().isoformat(timespec='seconds')
+            return rev, datetime.datetime.now().isoformat(timespec='seconds')
+
+    def save_automated(self, state, expect_rev):
+        return self.save(state, expect_rev, automated=True)
+
+    def automation_update(self, prior_rev):
+        """只有从页面指纹到磁盘指纹之间全是自动导入时，才允许页面无提示接收。"""
+        with self.lock:
+            if prior_rev not in self.automation_parents or prior_rev == self.automation_tip:
+                return None
+            rev, state = self.current()
+            if rev != self.automation_tip or state is None:
+                return None
+            return {'rev': rev, 'state': state, 'modifiedAt': self.modified_at()}
 
     def _atomic_write(self, raw, path=None):
         """先写临时文件并刷盘，再替换正式文件。中途断电也不会留下半个文件"""
@@ -470,6 +495,7 @@ class Ctx(object):
         self.store = store
         self.root = root
         self.log = log
+        self.workflow = Workflow(store, log)
 
     def page(self):
         """每次请求都从磁盘读页面，所以覆盖了 workbench.html 之后刷新浏览器就能生效，不用重启服务"""
@@ -591,7 +617,7 @@ class Handler(BaseHTTPRequestHandler):
             'dataFile': self.ctx.store.path, 'backupDir': self.ctx.store.backup_dir,
             'rev': rev, 'exists': rev is not None, 'damaged': rev is not None and state is None,
             'modifiedAt': self.ctx.store.modified_at(), 'notice': self.ctx.store.notice,
-            'recoveredEmpty': self.ctx.store.recovered_empty,
+            'recoveredEmpty': self.ctx.store.recovered_empty, 'workflow': True,
         }
 
     # ---------- 路由 ----------
@@ -613,7 +639,27 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {'rev': rev, 'state': state, 'exists': rev is not None,
                                         'damaged': rev is not None and state is None,
                                         'modifiedAt': self.ctx.store.modified_at()})
+        if path in ('/api/workflow', '/api/workflow/updates', '/api/workflow/file'):
+            return self.workflow_get(path)
         return self.reject(404, {'error': 'not found'})
+
+    def workflow_get(self, path):
+        args = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        try:
+            if path == '/api/workflow/updates':
+                rev = args.get('rev', [''])[0]
+                result = self.ctx.store.automation_update(rev) if re.fullmatch(r'[0-9a-f]{16}', rev) else None
+                return self.send_json(200, result or {'changed': False})
+            if path == '/api/workflow/file':
+                return self.send_json(200, self.ctx.workflow.review_file(args.get('name', [''])[0]))
+            return self.send_json(200, self.ctx.workflow.status())
+        except FileNotFoundError:
+            return self.send_json(404, {'error': '这个待确认文件已被移走或删除'})
+        except WorkflowError as e:
+            return self.send_json(400, {'error': str(e)})
+        except OSError as e:
+            self.log.write('读取任务与导入目录失败：%s' % (e,))
+            return self.send_json(500, {'error': '无法读取任务或导入目录，请检查目录权限'})
 
     def send_page(self):
         try:
@@ -662,7 +708,30 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, result)
         if path == '/api/open-folder':
             return self.open_folder()
+        if path in ('/api/workflow/tasks', '/api/workflow/scan', '/api/workflow/open'):
+            return self.workflow_post(path, body)
         self.send_json(404, {'error': 'not found'})   # 不用 reject：请求体上面已经读过了，再读会一直等
+
+    def workflow_post(self, path, body):
+        workflow = self.ctx.workflow
+        if not isinstance(body, dict):
+            return self.send_json(400, {'error': '需要 JSON 对象'})
+        try:
+            if path == '/api/workflow/tasks':
+                result = workflow.create_task(body.get('from'), body.get('to'), body.get('rev'))
+                return self.send_json(201, result)
+            if path == '/api/workflow/open':
+                return self.open_folder(workflow.open_path(body.get('folder')))
+            return self.send_json(200, workflow.scan())
+        except WorkflowRevisionError as e:
+            return self.send_json(409, {'error': str(e)})
+        except Conflict:
+            return self.send_json(409, {'error': '扫描期间台账已有更新，结果文件已保留，将自动重试'})
+        except WorkflowError as e:
+            return self.send_json(400, {'error': str(e)})
+        except OSError as e:
+            self.log.write('处理任务与导入目录失败：%s' % (e,))
+            return self.send_json(500, {'error': '无法写入任务或导入目录，请检查目录权限'})
 
     def write_state(self):
         path = self.path.split('?')[0]
@@ -681,7 +750,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             rev, saved_at = self.ctx.store.save(body['state'], body.get('rev'))
         except Conflict as e:
-            return self.send_json(409, {'error': 'conflict', 'rev': e.rev})
+            result = {'error': 'conflict', 'rev': e.rev}
+            if self.ctx.store.automation_update(body.get('rev')):
+                result['automation'] = True
+            return self.send_json(409, result)
         except ValueError as e:
             return self.send_json(400, {'error': str(e)})
         except OSError as e:
@@ -689,8 +761,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(500, {'error': '写数据文件失败：%s' % (e.strerror or e)})
         self.send_json(200, {'rev': rev, 'savedAt': saved_at})
 
-    def open_folder(self):
-        target = self.ctx.store.dir
+    def open_folder(self, target=None):
+        target = target or self.ctx.store.dir
         try:
             if sys.platform == 'win32':
                 os.startfile(target)
@@ -705,6 +777,28 @@ def make_server(store, root, log, port):
     srv = Server((HOST, port), Handler)
     srv.ctx = Ctx(store, root, log)
     return srv
+
+
+def start_workflow_monitor(ctx, interval=INBOX_SCAN_SECONDS):
+    stop = threading.Event()
+
+    def run():
+        last_error = None
+        while not stop.is_set():
+            try:
+                ctx.workflow.scan(include_status=False)
+            except Exception as e:
+                error = str(e)
+                if error != last_error:
+                    ctx.log.write('自动导入扫描出错：%s' % (error,))
+                last_error = error
+            else:
+                last_error = None
+            stop.wait(interval)
+
+    worker = threading.Thread(target=run, name='workbench-inbox', daemon=True)
+    worker.start()
+    return stop, worker
 
 
 def probe(port):
@@ -813,11 +907,14 @@ def main(argv=None):
                 log.write('没能自动打开浏览器，请把上面的页面地址复制到浏览器里')
         threading.Thread(target=open_later).start()
 
+    stop_workflow, workflow_worker = start_workflow_monitor(srv.ctx)
     try:
         srv.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:
         log.write('已停止')
     finally:
+        stop_workflow.set()
+        workflow_worker.join(timeout=5)
         srv.server_close()
     return 0
 

@@ -257,7 +257,7 @@
   model.needsAttention = function (item) {
     return model.isOpen(item) && (item.status === '卡点' || model.isOverdue(item) || model.needsNextStep(item));
   };
-  /* 把 from 的进展记录、沟通量和来源并入 to，然后删除 from */
+  /* 把 from 的进展记录、沟通量、来源和价值档案并入 to，然后删除 from */
   model.mergeInto = function (state, fromId, toId) {
     var from = model.itemById(state, fromId), to = model.itemById(state, toId);
     if (!from || !to || from === to) return false;
@@ -269,6 +269,7 @@
     (from.sourceIds || []).forEach(function (sid) {
       if (to.sourceIds.indexOf(sid) < 0) to.sourceIds.push(sid);
     });
+    if (VD.value) VD.value.merge(from, to);
     model.appendLog(state, to, '合并事项：' + from.title, null, null, 'manual');
     model.deleteItem(state, fromId);
     return true;

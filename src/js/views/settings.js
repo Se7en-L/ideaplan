@@ -14,6 +14,7 @@
     el.innerHTML = '<div class="view">' + html() + '</div>';
     bind(el.firstChild);
   };
+  v.canRefreshForAutomation = function () { return !adding && !removing && !editingData; };
 
   /* 只重画设置页，不回到页面顶部。展开表单、增删行之后用它 */
   function repaint() {
@@ -41,7 +42,7 @@
   /* ---------- 口径 ---------- */
   function rulesHTML(s) {
     var names = model.categoryNames(s);
-    return '<div class="card"><div class="card-head"><h3>口径</h3></div>'
+    return '<div class="card" id="s-rules"><div class="card-head"><h3>口径</h3></div>'
       + '<div class="form-row" style="align-items:flex-end">'
       + '<div class="field" style="flex:none;max-width:220px"><label>高价值占比目标（%）</label>'
       + '<input class="input" id="s-target" type="number" min="0" max="100" value="' + s.targetShare + '"></div>'
@@ -88,7 +89,7 @@
         + '<td style="text-align:center"><input type="checkbox" id="new-cat-support" title="战略方向里属于这个类别的事项，默认算支撑保障"></td>'
         + '<td style="white-space:nowrap"><button class="btn btn-sm btn-primary" data-act="add-cat">添加</button></td></tr>'
       : '';
-    return '<div class="card"><div class="card-head"><h3>类别</h3>'
+    return '<div class="card" id="s-categories"><div class="card-head"><h3>类别</h3>'
       + '<button class="btn btn-sm' + (adding === 'cat' ? '' : ' btn-primary') + '" data-act="new-cat">' + (adding === 'cat' ? '取消添加' : '添加类别') + '</button></div>'
       + '<table class="dir-table edit-table"><thead><tr><th>名称</th><th>关键词（逗号分隔）</th><th>直接对应的记录类型</th>'
       + '<th title="战略方向里属于这个类别的事项，导入时默认标为支撑保障">默认算支撑保障</th><th>操作</th></tr></thead><tbody>'
@@ -147,25 +148,38 @@
 
   /* ---------- 提示词 ---------- */
   function promptHTML() {
-    if (!promptRange) promptRange = { from: util.toDateKey(util.weekStart(util.weekKey())), to: util.nowKey() };
+    if (!promptRange) {
+      promptRange = { from: util.toDateKey(util.weekStart(util.weekKey())), fromTime: '00:00',
+        to: util.nowKey(), toTime: '23:59' };
+    }
     return '<div class="card"><div class="card-head"><h3>给爱工作的提示词</h3></div>'
-      + '<div class="form-row">'
+      + '<p class="muted small">选择日期和时间，复制时会带上当前方向、类别和在办事项。</p>'
+      + '<div class="prompt-period">'
       + '<div class="field"><label for="s-prompt-from">开始日期</label><input class="input" id="s-prompt-from" type="date" value="' + util.esc(promptRange.from) + '"></div>'
+      + '<div class="field"><label for="s-prompt-from-time">开始时间</label><input class="input" id="s-prompt-from-time" type="time" value="' + util.esc(promptRange.fromTime) + '"></div>'
       + '<div class="field"><label for="s-prompt-to">结束日期</label><input class="input" id="s-prompt-to" type="date" value="' + util.esc(promptRange.to) + '"></div>'
-      + '</div><div class="btn-row"><button class="btn btn-primary" data-act="copy-prompt">复制提示词和在办事项</button>'
+      + '<div class="field"><label for="s-prompt-to-time">结束时间</label><input class="input" id="s-prompt-to-time" type="time" value="' + util.esc(promptRange.toTime) + '"></div>'
+      + '</div><div class="btn-row"><button class="btn btn-primary" data-act="copy-prompt">复制提示词</button>'
+      + '<button class="btn" data-act="regenerate-prompt">重新生成提示词</button>'
       + '<button class="btn" data-act="save-prompt">保存成 .md 文件</button></div>'
       + '<textarea class="input code" id="s-prompt" aria-label="爱工作提示词预览" readonly>' + util.esc(promptText()) + '</textarea></div>';
   }
 
   function promptText() {
     var from = util.parseDate(promptRange.from), to = util.parseDate(promptRange.to);
-    if (!from || !to || from > to) return '';
+    var clock = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+    if (!from || !to || from > to || !clock.test(promptRange.fromTime) || !clock.test(promptRange.toTime)
+        || (from.getTime() === to.getTime() && promptRange.fromTime > promptRange.toTime)) return '';
     return VD.prompt.summaryTemplate(store.state, promptRange);
   }
 
   function updatePrompt() {
     var box = document.getElementById('s-prompt');
-    if (box) box.value = promptText();
+    promptRange = { from: val('s-prompt-from'), fromTime: val('s-prompt-from-time'),
+      to: val('s-prompt-to'), toTime: val('s-prompt-to-time') };
+    var text = promptText();
+    if (box.value !== text) box.value = text;
+    return text;
   }
 
   /* ---------- 数据 ---------- */
@@ -262,17 +276,19 @@
     root.addEventListener('change', function (e) { onChange(e.target); });
   }
 
-  /* 边输入边保存的只有不影响其他数据的三项：类别关键词、类别对应类型、方向名称、方向关键词 */
+  function isPromptRangeInput(node) { return /^s-prompt-(from|to)(-time)?$/.test(node.id); }
+
+  /* 这些字段边输入边保存。类别改名涉及事项迁移，在 change 时处理。 */
   function onInput(node) {
     var state = store.state, ck = node.getAttribute('data-ck'), dk = node.getAttribute('data-dk'), patch;
-    if (node.id === 's-prompt-from' || node.id === 's-prompt-to') {
-      promptRange[node.id === 's-prompt-from' ? 'from' : 'to'] = node.value;
+    if (isPromptRangeInput(node)) {
       updatePrompt();
     } else if (ck === 'keywords' || ck === 'types') {
       patch = {};
       patch[ck] = node.value;
       model.updateCategory(state, node.getAttribute('data-name'), patch);
       store.save();
+      updatePrompt();
     } else if (dk === 'keywords') {
       model.updateDirection(state, node.getAttribute('data-id'), { keywords: node.value });
       store.save();
@@ -289,6 +305,7 @@
   function onChange(node) {
     var state = store.state, s = state.settings, r;
     var ck = node.getAttribute('data-ck'), dk = node.getAttribute('data-dk'), k = node.getAttribute('data-k');
+    if (isPromptRangeInput(node)) { updatePrompt(); return; }
     if (node.id === 's-target') {
       var n = parseInt(node.value, 10);
       if (isNaN(n)) return;
@@ -300,6 +317,7 @@
     if (k === 'defaultCategoryStrategic' || k === 'defaultCategoryOther') {
       s[k] = node.value;
       store.save();
+      updatePrompt();
       return;
     }
     if (ck === 'name') {
@@ -310,12 +328,17 @@
       if (!r.ok) { util.toast(r.error); node.value = oldName; return; }
       store.save();
       util.toast(r.moved ? '已改名，' + r.moved + ' 件事同步更新' : '已改名');
-      repaint();
+      if (removing && removing.kind === 'cat' && removing.key === oldName) removing.key = node.value.trim();
+      /* 类别名失焦时可能正在点复制，保留提示词区域和它的按钮。 */
+      document.getElementById('s-rules').outerHTML = rulesHTML(s);
+      document.getElementById('s-categories').outerHTML = catCardHTML(s);
+      updatePrompt();
       return;
     }
     if (ck === 'support') {
       model.updateCategory(state, node.getAttribute('data-name'), { support: node.checked });
       store.save();
+      updatePrompt();
       return;
     }
     if (dk === 'name') {
@@ -432,11 +455,15 @@
       replaceFromJSON(val('s-data'), false);
       return;
     }
-    if (act === 'copy-prompt' || act === 'save-prompt') {
-      var prompt = promptText();
-      if (!prompt) { util.toast('请选择有效的开始和结束日期'); return; }
+    if (act === 'copy-prompt' || act === 'save-prompt' || act === 'regenerate-prompt') {
+      var prompt = updatePrompt();
+      if (!prompt) { util.toast('请填写开始和结束日期及时间，结束不能早于开始'); return; }
       if (act === 'copy-prompt') copy(prompt, '已复制提示词和在办事项');
-      else util.download('爱工作提示词_' + promptRange.from + '_' + promptRange.to + '.md', prompt, 'text/markdown');
+      else if (act === 'save-prompt') util.download('爱工作提示词_' + promptRange.from + '_' + promptRange.to + '.md', prompt, 'text/markdown');
+      else {
+        if (VD.sync) VD.sync.pullAutomation();
+        util.toast('已重新生成提示词');
+      }
       return;
     }
     if (act === 'export') { util.download('工作台备份_' + util.nowKey() + '.json', store.exportJSON(), 'application/json'); return; }

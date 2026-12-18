@@ -63,7 +63,7 @@
           if (week) { selectWeek(week); return; }
           var query = t.getAttribute('data-query');
           if (query) { VD.app.navigate('ledger', queryFor(query, d.week)); return; }
-          var id = t.getAttribute('data-id');
+          var id = t.getAttribute('data-id') || t.getAttribute('data-advice-item');
           if (id) { VD.app.openItem(id); return; }
           var go = t.getAttribute('data-go');
           if (go) {
@@ -81,8 +81,50 @@
   function html(state, d) {
     return '<div class="grid grid-kpis">' + kpiHTML(d) + '</div>'
       + '<section class="card dashboard-queue" id="attention" tabindex="-1" aria-labelledby="queue-title">' + queueContents(d) + '</section>'
+      + adviceHTML(state, d)
       + '<div class="grid grid-2">' + investHTML(state, d) + trendHTML(state, d) + '</div>'
       + '<div class="grid grid-dirs" style="--cols:' + Math.min(d.columns.length, 6) + '">' + d.columns.map(function (c) { return colHTML(c, d); }).join('') + '</div>';
+  }
+
+  function adviceHTML(state, d) {
+    var suggestions = VD.advice.forWeek(state, d.week);
+    var groups = '';
+    if (suggestions.missingNext.length) {
+      groups += adviceGroup('advice-next', '为 ' + suggestions.missingNext.length + ' 件战略事项明确下一步',
+        suggestions.missingNext.map(function (item) { return adviceItem(item, item.status + ' · 台账中未填写下一步'); }));
+    }
+    if (suggestions.staleProgress.length) {
+      groups += adviceGroup('advice-progress', '核对 ' + suggestions.staleProgress.length + ' 件 ' + suggestions.progressDays + ' 天以上未见新进展记录的战略事项',
+        suggestions.staleProgress.map(function (entry) {
+          var date = entry.lastProgress && entry.lastProgress >= entry.created
+            ? '最近进展 ' + entry.lastProgress + ' · 距今 ' + entry.days + ' 天'
+            : '创建 ' + entry.created + ' · 创建后 ' + entry.days + ' 天未见进展记录';
+          return adviceItem(entry.item, date);
+        }));
+    }
+    var investment = suggestions.investment;
+    if (investment) {
+      groups += '<li class="advice-review"><div><strong>评估可委派、合并或简化的非战略工作</strong>'
+        + '<p class="muted small">已保存的周复盘中，按当前方向分类，非战略投入为 ' + investment.other + '%，高于按当前战略目标折算的 '
+        + investment.limit + '%。</p></div>'
+        + '<button type="button" class="text-button" data-advice-review data-go="review">查看周复盘</button></li>';
+    }
+    var empty = d.isCurrent ? '本周暂无管理建议。' : '所选周暂无投入调整建议。';
+    return '<section class="card" id="management-advice" aria-labelledby="advice-title">'
+      + '<div class="card-head mid"><h3 id="advice-title">管理建议</h3><span class="sub">'
+      + (d.isCurrent ? '依据台账和周复盘' : '所选周的投入建议 · 事项建议在本周查看') + '</span></div>'
+      + (groups ? '<ul class="attn advice-list">' + groups + '</ul>' : '<p class="muted small">' + empty + '</p>') + '</section>';
+  }
+
+  function adviceGroup(id, title, rows) {
+    return '<li><details class="advice-details" id="' + id + '"><summary>' + title + '</summary>'
+      + '<ul class="attn">' + rows.join('') + '</ul></details></li>';
+  }
+
+  function adviceItem(item, reason) {
+    return '<li><button type="button" class="attention-item" data-advice-item="' + util.esc(item.id) + '">'
+      + '<span class="attention-detail"><span class="id">' + util.esc(item.id) + '</span><span class="t">' + util.esc(item.title) + '</span>'
+      + '<span class="muted small">' + util.esc(reason) + ' · 负责人 ' + util.esc(item.owner || '待指定') + '</span></span></button></li>';
   }
 
   function deltaText(delta) {

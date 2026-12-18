@@ -126,6 +126,16 @@ function fileRev() {
   return crypto.createHash('sha256').update(fs.readFileSync(dataFile)).digest('hex').slice(0, 16);
 }
 
+async function waitForWorkflow(port, condition) {
+  var deadline = Date.now() + 16000, data;
+  do {
+    data = (await api(port, 'GET', '/api/workflow')).json;
+    if (data && condition(data)) return data;
+    await new Promise(function (resolve) { setTimeout(resolve, 300); });
+  } while (Date.now() < deadline);
+  throw new Error('等待目录流程超时：' + JSON.stringify(data));
+}
+
 /* ---------- 注入到页面里的自检脚本：结果写进 <pre id="vd-test-result"> ---------- */
 function injected(run, structuredFixture) {
   var errs = [];
@@ -263,10 +273,54 @@ function injected(run, structuredFixture) {
             c.structuredPreview = !!document.querySelector('.imp-structured-logs');
             if (!confirm) { finish(r); return; }
             confirm.click();
-            waitIdle(function () { c.sync = snapshot(); finish(r); }, 70);
+            VD.app.navigate('value', { itemId: structuredFixture.items[0].id });
+            setTimeout(function () {
+              function q(selector) { return document.querySelector(selector); }
+              try {
+                q('#value-problem').value = '需要统一验收规范';
+                q('#value-contribution').value = '协调验收';
+                q('#value-outcome').value = '完成联调验收';
+                q('[data-value-log]').click();
+                q('[data-value-source]').click();
+                q('[data-value-use="月报"]').click();
+                q('[data-value-act=save]').click();
+                waitIdle(function () { c.sync = snapshot(); finish(r); }, 70);
+              } catch (e) { r.exception = String(e && e.stack || e); finish(r); }
+            }, 100);
           }
           confirmWhenReady(25);
         }, 150);
+      } else if (run === '6' || run === '7') {
+        var creating = run === '6';
+        VD.app.navigate('workflow');
+        function waitWorkflow(step, tries) {
+          try {
+            if (step()) { finish(r); return; }
+            if (tries) { setTimeout(function () { waitWorkflow(step, tries - 1); }, 80); return; }
+            finish(r);
+          } catch (e) { r.exception = String(e && e.stack || e); finish(r); }
+        }
+        var clicked = false;
+        waitWorkflow(function () {
+          if (creating) {
+            var create = document.getElementById('workflow-create');
+            if (!create || create.disabled) return false;
+            if (!clicked) {
+              document.getElementById('workflow-from').value = '2026-12-08';
+              document.getElementById('workflow-to').value = '2026-12-12';
+              create.click(); clicked = true; return false;
+            }
+            c.createdTask = /任务_T-/.test(document.getElementById('workflow-tasks').textContent);
+            return c.createdTask;
+          }
+          if (!clicked) {
+            var review = document.querySelector('[data-workflow-review]');
+            if (!review || review.disabled) return false;
+            review.click(); clicked = true; return false;
+          }
+          c.openedReview = VD.app.current === 'importer' && document.querySelectorAll('.cand').length === 1;
+          return c.openedReview;
+        }, 55);
       } else {
         c.sources = VD.store.state.sources.length;
         if (run === '2') {
@@ -425,7 +479,60 @@ async function main() {
       && savedLogs.length === fixture.logs.length && fixture.logs.every(function (entry) {
         return savedLogs.some(function (log) { return log.id === entry.id && log.date === entry.date && log.text === entry.text; });
       }));
+    var archive = savedItem && savedItem.achievement;
+    expect('价值档案及证据引用一起写进数据文件', !!archive && archive.outcome === '完成联调验收'
+      && archive.uses.indexOf('月报') >= 0 && archive.logIds.length === 1 && archive.sourceIds.length === 1
+      && savedLogs.some(function (log) { return log.id === archive.logIds[0]; })
+      && written.sources.some(function (source) { return source.id === archive.sourceIds[0]; }));
     expect('结构化导入没有脚本错误', !r5.exception && r5.errors.length === 0, (r5.exception || '') + r5.errors.join(' | '));
+
+    /* 新任务由浏览器创建，结果在浏览器关闭后由后台轮询入库。 */
+    writeServedPage('6');
+    var r6 = runOnce(browser, path.join(work, 'profile-f'), 'http://127.0.0.1:' + srv.port + '/');
+    expect('浏览器可选日期并生成任务文件', r6.checks.createdTask && !r6.exception && !r6.errors.length);
+    var status6 = (await api(srv.port, 'GET', '/api/workflow')).json;
+    var task = status6.tasks.find(function (row) { return row.status === 'pending'; });
+    if (!task) throw new Error('任务页没有生成待处理的任务');
+    var payload = JSON.parse(fs.readFileSync(path.join(status6.paths.tasks, task.fileName), 'utf8'));
+    expect('任务文件包含当前在办事项、时间和输出路径', payload.period.from === '2026-12-08' && payload.period.to === '2026-12-12'
+      && payload.output.path === task.output && payload.openItems.some(function (it) { return it.title === 'SERVER-CHECK-MARKER'; }));
+    var output = { format: 'iwork-summary', version: 1, taskId: task.id, period: payload.period,
+      items: [{ title: '无浏览器目录入账验收', date: '2026-12-12', type: '进展', summary: '后台归档验收通过', todo: '继续核验' }] };
+    var body = JSON.stringify(output);
+    fs.writeFileSync(task.output + '.part', body, 'utf8');
+    fs.renameSync(task.output + '.part', task.output);
+    var standalone = JSON.parse(JSON.stringify(fixture));
+    standalone.items[0].id = 'I-0991';
+    standalone.items[0].title = '目录导入的结构化事项';
+    standalone.logs.forEach(function (row) { row.itemId = 'I-0991'; });
+    var name = '结构化结果.json';
+    fs.writeFileSync(path.join(status6.paths.inbox, name), JSON.stringify(standalone), 'utf8');
+    var finished = await waitForWorkflow(srv.port, function (data) {
+      return data.tasks.some(function (row) { return row.id === task.id && row.status === 'completed'; })
+        && data.files.some(function (row) { return row.name === name && row.status === 'imported'; });
+    });
+    var automatic = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+    var autoItem = automatic.items.find(function (it) { return it.title === '无浏览器目录入账验收'; });
+    var native = automatic.items.find(function (it) { return it.id === 'I-0991'; });
+    expect('后台自动入库摘要并保持结构化事项的原始时间、下一步与进展', !!autoItem && autoItem.nextStep === '继续核验'
+      && !!native && native.createdAtTime === standalone.items[0].createdAt && native.nextStep === standalone.items[0].nextStep
+      && automatic.logs.filter(function (row) { return row.itemId === native.id; }).length === standalone.logs.length);
+    expect('任务、结果与台账回执对得上', fs.existsSync(path.join(finished.paths.completedTasks, task.fileName))
+      && finished.files.some(function (row) { return row.taskId === task.id && row.status === 'imported'; })
+      && automatic.sources.some(function (row) { return row.taskId === task.id && !!row.automationHash; }));
+    var completedRev = fileRev();
+    fs.writeFileSync(path.join(status6.paths.inbox, '重复投递.json'), body, 'utf8');
+    output.period = { from: '2026-12-10', to: '2026-12-12' };
+    fs.writeFileSync(path.join(status6.paths.inbox, '期间不符.json'), JSON.stringify(output), 'utf8');
+    await waitForWorkflow(srv.port, function (data) {
+      return data.files.some(function (row) { return row.name === '重复投递.json' && row.status === 'imported'; })
+        && data.files.some(function (row) { return row.name === '期间不符.json' && row.status === 'review'; });
+    });
+    expect('重复投递和待确认文件不改台账', fileRev() === completedRev);
+    writeServedPage('7');
+    var r7 = runOnce(browser, path.join(work, 'profile-g'), 'http://127.0.0.1:' + srv.port + '/');
+    expect('待确认文件可以从任务页进入原导入预览', r7.checks.openedReview && !r7.exception && !r7.errors.length);
+    expect('预览仍不写台账', fileRev() === completedRev);
   } catch (e) {
     console.log('检查失败：' + ((e && e.message) || e));
     failed++;

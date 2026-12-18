@@ -22,6 +22,7 @@
     var ls = b.logs[it.id];
     return ls && ls.length ? ls[ls.length - 1] : null;
   }
+  function riskReason(reason) { return reason === '卡点' || reason.indexOf('逾期') === 0; }
 
   /* 两个左闭右开区间重叠的天数 */
   function overlapDays(a, b) {
@@ -203,10 +204,8 @@
     var activeIds = {};
     b.active.forEach(function (it) { activeIds[it.id] = true; });
     var lists = b.lists = {};
-    lists.risk = model.attention(state).filter(function (a) {
-      if (!activeIds[a.item.id]) return false;
-      return a.reasons.some(function (r) { return r === '卡点' || r.indexOf('逾期') === 0; });
-    });
+    lists.currentRisk = model.attention(state).filter(function (a) { return a.reasons.some(riskReason); });
+    lists.risk = lists.currentRisk.filter(function (a) { return activeIds[a.item.id]; });
     lists.focus = b.active.filter(function (it) {
       return model.isOpen(it) && isStrategic(state, it) && b.logs[it.id].length > 0;
     }).map(function (it) { return { item: it, last: lastLog(b, it) }; })
@@ -311,6 +310,83 @@
       out.push('- ' + title(it) + '：' + cell(it.nextStep || '下一步待确认') + (it.dueDate ? '（截止 ' + it.dueDate + '）' : ''));
     });
     return out.join('\n');
+  };
+
+  stats.project = function (state, b) {
+    var today = util.nowKey(), out = ['# ' + b.label + ' 项目管理版', ''];
+    if (b.startKey > today) {
+      out.push('所选时期尚未开始。');
+      return out.join('\n');
+    }
+    var t = b.totals, doneIds = new Set(b.done.map(function (it) { return it.id; }));
+    var activeIds = new Set(b.active.map(function (it) { return it.id; }));
+    var followup = b.lists.nextUp.filter(function (it) { return b.isCurrent || activeIds.has(it.id); });
+    var followupIds = new Set(followup.map(function (it) { return it.id; }));
+    var risks = b.lists.currentRisk.filter(function (r) { return followupIds.has(r.item.id); });
+    var sources = model.indexSources(state);
+
+    function table(columns, rows) {
+      out.push('| ' + columns.join(' | ') + ' |', '| ' + columns.map(function () { return '---'; }).join(' | ') + ' |');
+      rows.forEach(function (row) { out.push('| ' + row.map(cell).join(' | ') + ' |'); });
+      out.push('');
+    }
+    function sourceName(log) {
+      var source = log && sources[log.sourceId];
+      return source && source.name || '';
+    }
+    function progressRow(it) {
+      var last = lastLog(b, it), notes = [], evidence = [];
+      if (doneIds.has(it.id)) {
+        var archive = VD.value && VD.value.get(it);
+        var outcome = archive && archive.outcome;
+        notes.push(it.doneAt + ' 完成');
+        if (outcome) notes.push('档案成果 ' + outcome);
+        else if (it.valueBiz || it.valueTech) notes.push(it.valueBiz || it.valueTech);
+        if (archive && archive.logIds.length) {
+          var selected = b.logs[it.id].filter(function (log) { return archive.logIds.indexOf(log.id) >= 0; }).pop();
+          if (selected && selected !== last) notes.push('档案证据 ' + selected.date + ' ' + selected.text);
+          if (sourceName(selected)) evidence.push(sourceName(selected));
+        }
+      }
+      if (last) notes.push(last.date + ' ' + last.text);
+      if (sourceName(last) && evidence.indexOf(sourceName(last)) < 0) evidence.push(sourceName(last));
+      if (!notes.length) {
+        notes.push(util.inRange(it.createdAt, b.effective) ? it.createdAt + ' 新建' : it.updatedAt + ' 更新台账');
+      }
+      return [it.id, it.title, it.owner || '待确认', notes.join(' · '), evidence.join('、')];
+    }
+    function actionRow(it, status) {
+      return [it.id, it.title, model.dir(state, it.directionId).name, it.owner || '待确认', status,
+        it.dueDate || '待确认', cell(it.nextStep) || '待确认'];
+    }
+    var actions = ['编号', '事项', '方向', '负责人', '当前状态', '截止日期', '下一步'];
+    out.push('> 期内活动截至 ' + b.asOf + '。方向、负责人和档案成果取当前台账。', '',
+      '## 期内概览', '', '活跃 ' + t.active + ' 件，新建 ' + t.created + ' 件，完成 ' + t.done + ' 件，进展 ' + t.logs + ' 条。', '',
+      '## 分方向进展', '');
+    var directions = b.byDir.filter(function (d) { return d.active; }).sort(function (a, c) {
+      return Number(c.strategic) - Number(a.strategic);
+    });
+    if (!directions.length) out.push('本期暂无活跃事项。', '');
+    directions.forEach(function (d) {
+      var items = d.items.slice().sort(function (a, c) {
+        return Number(doneIds.has(c.id)) - Number(doneIds.has(a.id)) || model.sortByPriority(a, c);
+      });
+      out.push('### ' + cell(d.name) + '（活跃 ' + d.active + ' 件，完成 ' + d.done + ' 件）', '');
+      table(['编号', '事项', '负责人', '本期交付与进展', '来源文件'], items.map(progressRow));
+    });
+
+    out.push('## 当前卡点与逾期', '',
+      '> 状态截至 ' + today + '。' + (b.isCurrent ? '包含当前在办事项。' : '范围为本期活跃且当前仍在办的事项。'), '');
+    if (!risks.length) out.push('暂无卡点或逾期事项。', '');
+    else {
+      var riskColumns = actions.slice();
+      riskColumns[4] = '当前风险';
+      table(riskColumns, risks.map(function (r) { return actionRow(r.item, r.reasons.filter(riskReason).join('、')); }));
+    }
+    out.push('## 后续行动', '', '按当前计划列出在办事项，战略方向优先。', '');
+    if (!followup.length) out.push('暂无在办事项。');
+    else table(actions, followup.map(function (it) { return actionRow(it, it.status); }));
+    return out.join('\n').trimEnd();
   };
 
   stats.draft = function (state, b, trend) {

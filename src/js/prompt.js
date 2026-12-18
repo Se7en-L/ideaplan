@@ -2,72 +2,79 @@
 (function (global) {
   'use strict';
   var VD = (global.VD = global.VD || {});
-  var util = VD.util;
   var model = VD.model;
   VD.prompt = {};
 
+  function inline(value) {
+    return String(value || '').replace(/\s+/g, ' ').trim();
+  }
+
   /* 在办事项清单：发给爱工作，让它把总结里的记录对上已有事项的编号 */
   VD.prompt.openItemsList = function (state) {
-    var lines = [];
+    var lines = [], byDirection = Object.create(null);
+    state.items.forEach(function (it) {
+      if (!model.isOpen(it)) return;
+      var id = it.directionId;
+      (byDirection[id] || (byDirection[id] = [])).push(inline(it.id) + ' ' + inline(it.title));
+    });
     state.settings.directions.forEach(function (d) {
-      var items = state.items.filter(function (it) {
-        return it.directionId === d.id && model.isOpen(it);
-      });
-      if (!items.length) return;
-      lines.push('【' + d.name + '】');
-      items.forEach(function (it) { lines.push(it.id + ' ' + it.title); });
+      var items = byDirection[d.id];
+      if (!items) return;
+      lines.push('【' + inline(d.name) + '】');
+      lines = lines.concat(items);
     });
     return lines.join('\n');
   };
 
   VD.prompt.summaryTemplate = function (state, period) {
-    var s = state.settings;
-    var dirs = s.directions.filter(function (d) { return d.strategic; }).map(function (d) {
-      return '- ' + d.name + '：' + (d.keywords || []).join('、');
-    }).join('\n');
+    var s = state.settings, fallback = model.fallbackDir(s);
+    var from = period ? period.from : '起始日期', to = period ? period.to : '结束日期';
+    var range = period && period.fromTime && period.toTime
+      ? from + ' ' + period.fromTime + ' 至 ' + to + ' ' + period.toTime + '（按本地时间，含起止分钟）'
+      : from + ' 至 ' + to + '（含首尾）';
+    var dirs = s.directions.map(function (d) {
+      var kind = d.id === fallback.id ? '兜底方向' : d.strategic ? '战略方向' : '非战略方向';
+      var keywords = d.keywords.map(inline).filter(Boolean);
+      return '- ' + inline(d.name) + '（' + kind + '）' + (keywords.length ? ' · 关键词 ' + keywords.join('、') : '');
+    });
+    var cats = s.categories.map(function (cat) {
+      var bits = [inline(cat.name)];
+      var types = cat.types.map(inline).filter(Boolean), keywords = cat.keywords.map(inline).filter(Boolean);
+      if (types.length) bits.push('对应类型 ' + types.join('、'));
+      if (keywords.length) bits.push('关键词 ' + keywords.join('、'));
+      if (cat.support) bits.push('默认算支撑保障');
+      return '- ' + bits.join(' · ');
+    });
+    var example = {
+      format: 'iwork-summary', version: 1, generatedAt: 'YYYY-MM-DD HH:mm', period: { from: from, to: to },
+      source: { email: 0, im: 0 },
+      items: [{ title: '事项标题', date: 'YYYY-MM-DD', type: '进展', summary: '关键信息', todo: '下一步',
+        people: [], channels: [{ type: 'email', count: 1 }], itemId: '' }]
+    };
     return [
-      '你是我的工作助理。请读取【时间范围见第四节】内与我相关的邮件和即时消息，整理成"工作事项总结"，并严格按下面的格式保存为文件。',
+      '请读取 ' + range + '与我相关的邮件和即时消息，整理成工作事项总结。',
       '',
       '一、整理规则',
-      '1. 一件事一条记录。同一件事出现在多封邮件、多条消息里，合并成一条，数量累计到 channels.count。',
-      '2. 只记工作事项，类型限定为：进展、待办、风险、会议、临时协调。寒暄、群发通知、与我无关的不记。',
-      '3. title 用一句话写清"什么事 + 现在什么状态"，不超过 30 个字。',
-      '4. summary 用一两句话说明关键信息；todo 写下一步要做什么，没有就写空字符串。',
-      '5. 我在最后附了"在办事项清单"。如果某条记录是清单里某件事的进展，就把那件事的编号填进 itemId；是新的事就不填。',
-      '6. 不要编造。信息不足的字段留空，宁缺勿错。',
+      '1. 每件事合并成一条，按 email 和 im 分别累计相关邮件、消息的数量，填到 channels。',
+      '2. 只记录与我相关的工作事项。type 从进展、待办、风险、会议、临时协调中选一项。',
+      '3. title 写清事项及当前状态，控制在 30 字内。date 使用范围内实际发生的业务日期，格式为 YYYY-MM-DD。',
+      '4. summary 提炼可核实的进展、结论或风险。todo 写已明确的下一步，未明确时填空字符串。',
+      '5. 对照末尾的在办事项清单。能确认属于哪件事项时填原 itemId，新事项或无法确认时填空字符串。',
       '',
       '二、输出文件',
-      '文件名：总结_{起始日期}_{结束日期}.json（日期格式 YYYY-MM-DD）',
-      '内容：',
-      '{',
-      '  "format": "iwork-summary",',
-      '  "version": 1,',
-      '  "generatedAt": "生成时间，YYYY-MM-DD HH:mm",',
-      '  "period": { "from": "起始日期", "to": "结束日期" },',
-      '  "source": { "email": 读到的邮件数, "im": 读到的消息数 },',
-      '  "items": [',
-      '    {',
-      '      "title": "事项标题",',
-      '      "date": "YYYY-MM-DD",',
-      '      "type": "进展",',
-      '      "summary": "关键信息",',
-      '      "todo": "下一步",',
-      '      "people": ["涉及的人"],',
-      '      "channels": [ { "type": "email", "count": 3 }, { "type": "im", "count": 12 } ],',
-      '      "itemId": "属于在办事项时填编号，如 I-0012；否则为空字符串"',
-      '    }',
-      '  ]',
-      '}',
+      '保存为 UTF-8 JSON 文件「总结_' + from + '_' + to + '.json」。请按下例填写真实生成时间、读取总数和事项内容，保留所选 period。没有事项时将 items 设为空数组。文件正文只包含 JSON。',
+      JSON.stringify(example, null, 2),
       '',
-      '三、方向参考（帮你理解事项归属，不需要输出）',
-      dirs,
-      '不属于以上方向的事项（考核、汇报、行政、临时协调等）照常记录，工作台会归到"非战略"。',
+      '三、当前项目配置（供理解和匹配，输出仍使用第二节字段）',
+      '工作台按战略方向关键词预填方向，未命中时归到「' + inline(fallback.name) + '」。这些工作事项也照常记录。',
+      dirs.join('\n'),
       '',
-      '四、时间范围',
-      period ? period.from + ' 至 ' + period.to : '【在这里填写，例如：2026-12-08 至 2026-12-12】',
+      '业务类别用于理解事项。工作台依次按记录类型、关键词预填，未命中时采用默认类别。',
+      cats.join('\n'),
+      '默认类别 · 战略方向用「' + inline(s.defaultCategoryStrategic) + '」，非战略方向用「' + inline(s.defaultCategoryOther) + '」。',
       '',
-      '五、在办事项清单',
-      period ? VD.prompt.openItemsList(state) || '（当前没有在办事项）' : '【粘贴工作台"设置"页复制出来的清单】'
+      '四、当前在办事项清单',
+      VD.prompt.openItemsList(state) || '（当前没有在办事项）'
     ].join('\n');
   };
 })(typeof window !== 'undefined' ? window : globalThis);

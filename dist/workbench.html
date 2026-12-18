@@ -73,6 +73,19 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 12px; backgro
   margin-left: 12px; padding: 2px 10px; border-radius: 999px; background: #fff7ed;
   border: 1px solid #fed7aa; color: #c2410c; font-size: 12px; white-space: nowrap;
 }
+@media (max-width: 1120px) {
+  .topbar { padding-inline: 16px; }
+  .brand { margin-right: 12px; }
+  .tab { padding-inline: 9px; }
+}
+@media (max-width: 1020px) {
+  .topbar { height: auto; flex-wrap: wrap; padding-top: 6px; }
+  .tabs { order: 3; width: 100%; height: 43px; overflow-x: auto; }
+  .tab { height: 42px; flex: 0 0 auto; }
+  .top-right { min-width: 0; flex-wrap: wrap; row-gap: 4px; }
+  .weeknav { max-width: 100%; }
+  .wn-label, .wn-today { white-space: nowrap; }
+}
 
 /* ---------- 数据状态：顶栏的状态标记、顶栏下面的横幅、点开的小面板 ---------- */
 .loading { padding: 80px 24px; text-align: center; color: var(--muted); }
@@ -259,6 +272,12 @@ input[type="range"] { accent-color: var(--primary); }
 .attn .id { color: var(--soft); font-size: 12px; margin-right: 8px; }
 .dashboard-queue .card-head { margin-bottom: 10px; }
 .dashboard-queue .empty { padding: 16px 0 8px; }
+#management-advice .card-head { margin-bottom: 6px; gap: 10px; }
+.advice-details > summary { padding: 8px 0; cursor: pointer; font-weight: 600; }
+.advice-details > summary:hover { color: var(--primary); }
+.advice-details > .attn { padding-left: 18px; }
+.advice-list .advice-review { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; }
+.advice-review .small { margin-top: 2px; }
 .queue-tabs { display: flex; flex-wrap: wrap; }
 .queue-tabs .btn { margin: 0 6px 4px 0; }
 .queue-tabs .btn span { margin-left: 2px; opacity: .75; }
@@ -323,6 +342,9 @@ input[type="range"] { accent-color: var(--primary); }
 /* ---------- 设置 ---------- */
 .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 @media (max-width: 1000px) { .settings-grid { grid-template-columns: 1fr; } }
+.prompt-period { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 12px; }
+.prompt-period .field { min-width: 0; }
+@media (max-width: 640px) { .prompt-period { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .dir-table { width: 100%; border-collapse: collapse; }
 .dir-table th, .dir-table td { padding: 6px 6px; border-bottom: 1px solid #f0f1f4; text-align: left; vertical-align: middle; }
 .dir-table .input { width: 100%; height: 30px; }
@@ -359,7 +381,7 @@ textarea.code { width: 100%; height: 220px; font-family: Consolas, "Courier New"
 .empty { padding: 28px; text-align: center; color: var(--muted); border: 1px dashed #dfe3ea; border-radius: var(--radius); }
 
 /* ---------- 月度统计 ---------- */
-.stats-bar { display: flex; align-items: center; flex-wrap: wrap; }
+.stats-bar { display: flex; align-items: center; flex-wrap: wrap; row-gap: 8px; }
 .stats-bar .spacer { flex: 1; }
 .stats-bar .btn { margin-left: 8px; }
 .period-nav { display: flex; align-items: center; margin-right: 14px; }
@@ -408,7 +430,9 @@ textarea.code { width: 100%; height: 220px; font-family: Consolas, "Courier New"
 .progress-item .dir-name { font-size: 12px; color: var(--muted); margin-right: 6px; }
 .progress-log { font-size: 13px; color: #374151; margin-top: 5px; padding-left: 8px; border-left: 2px solid #e5e7eb; line-height: 1.6; }
 .progress-log .date { color: var(--soft); font-size: 12px; margin-right: 6px; }
-.draft-actions .btn { margin: 0 0 0 8px; }
+#draft-panel .card-head { flex-wrap: wrap; gap: 8px; }
+.draft-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.draft-actions .btn { margin: 0; }
 .draft-note { margin-bottom: 8px; }
 textarea.draft-text { height: 440px; }
 #draft-panel { scroll-margin-top: 68px; }
@@ -470,6 +494,55 @@ textarea.draft-text { height: 440px; }
 .ledger-origin-groups .btn[aria-pressed="true"] { color: #fff; background: var(--primary); border-color: var(--primary); }
 .ledger-origin-groups .btn span { margin-left: 4px; font-size: 12px; opacity: .8; }
 .ledger-origin-cell span { display: block; }
+
+/* 价值档案 */
+.value-intro, .value-edit { margin-bottom: 16px; }
+.value-intro h1 { font-size: 21px; margin: 0 0 3px; }
+.value-list h2, .value-edit h2 { font-size: 16px; margin: 0; }
+.value-editor-head { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.value-editor-head h2 { scroll-margin-top: 112px; }
+.value-actions, .value-uses, .value-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.value-rows { list-style: none; margin: 0; padding: 0; }
+.value-row { display: flex; align-items: flex-start; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.value-row-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.value-row > .btn { flex-shrink: 0; }
+.value-preview { margin-top: 4px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.value-tags { margin-top: 6px; }
+.value-pager { justify-content: flex-end; margin-top: 12px; }
+.value-previous { white-space: pre-wrap; overflow-wrap: anywhere; background: #f8fafc; padding: 8px 10px; margin-bottom: 12px; border-radius: 6px; }
+.value-fields, .value-evidence { display: grid; gap: 12px; }
+.value-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.value-evidence { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 12px 0 16px; }
+.value-edit fieldset { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px 8px; }
+.value-edit legend { color: var(--muted); font-size: 12px; }
+.value-evidence-list { max-height: 220px; overflow: auto; }
+.value-option { display: flex; align-items: flex-start; gap: 7px; padding: 3px 0; font-size: 13px; cursor: pointer; overflow-wrap: anywhere; }
+.value-option input { margin: 3px 0 0; flex-shrink: 0; accent-color: var(--primary); }
+.value-evidence-text { display: block; white-space: pre-wrap; color: var(--muted); }
+@media (max-width: 800px) {
+  .value-fields, .value-evidence { grid-template-columns: 1fr; }
+}
+
+/* 任务与自动导入 */
+.workflow-view h1 { font-size: 21px; margin: 0 0 3px; }
+.workflow-view h2 { font-size: 16px; margin: 0 0 8px; }
+.workflow-head, .workflow-row-head, .workflow-folder { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.workflow-head { flex-wrap: wrap; }
+.workflow-status { margin: 8px 4px; min-height: 1.5em; }
+.workflow-status:empty { margin: 0 0 16px; min-height: 0; }
+.workflow-setup, .workflow-results { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.workflow-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 12px; }
+.workflow-form .field { margin: 0; min-width: 0; }
+.workflow-folders, .workflow-list { overflow-wrap: anywhere; }
+.workflow-folder + .workflow-folder, .workflow-list > li + li { border-top: 1px solid var(--line); }
+.workflow-folder, .workflow-list > li { padding-block: 8px; }
+.workflow-folder > .btn, .workflow-row-head > .tag { flex-shrink: 0; }
+.workflow-list { list-style: none; padding: 0; margin: 0; }
+.workflow-list .btn, .workflow-empty { margin-top: 6px; }
+.workflow-view [data-workflow-manual] { margin-top: 12px; }
+@media (max-width: 860px) {
+  .workflow-setup, .workflow-results { grid-template-columns: 1fr; }
+}
 
 </style>
 </head>
@@ -991,7 +1064,7 @@ textarea.draft-text { height: 440px; }
   model.needsAttention = function (item) {
     return model.isOpen(item) && (item.status === '卡点' || model.isOverdue(item) || model.needsNextStep(item));
   };
-  /* 把 from 的进展记录、沟通量和来源并入 to，然后删除 from */
+  /* 把 from 的进展记录、沟通量、来源和价值档案并入 to，然后删除 from */
   model.mergeInto = function (state, fromId, toId) {
     var from = model.itemById(state, fromId), to = model.itemById(state, toId);
     if (!from || !to || from === to) return false;
@@ -1003,6 +1076,7 @@ textarea.draft-text { height: 440px; }
     (from.sourceIds || []).forEach(function (sid) {
       if (to.sourceIds.indexOf(sid) < 0) to.sourceIds.push(sid);
     });
+    if (VD.value) VD.value.merge(from, to);
     model.appendLog(state, to, '合并事项：' + from.title, null, null, 'manual');
     model.deleteItem(state, fromId);
     return true;
@@ -1952,6 +2026,64 @@ textarea.draft-text { height: 440px; }
 
 </script>
   <script>
+/* 根据事项的进展记录和已保存的周复盘生成看板建议。 */
+(function (global) {
+  'use strict';
+  var VD = global.VD;
+  var util = VD.util, model = VD.model;
+  var advice = (VD.advice = {});
+  var PROGRESS_DAYS = 14;
+
+  function dateKey(value) {
+    var date = util.parseDate(value);
+    return date ? util.toDateKey(date) : '';
+  }
+
+  function investmentAdvice(state, week) {
+    if (!model.getInvestment(state, week)) return null;
+    var shares = model.sharesOf(state, week);
+    var total = Object.keys(shares).reduce(function (sum, id) { return sum + shares[id]; }, 0);
+    var target = state.settings.targetShare;
+    var strategic = model.strategicShare(state, shares);
+    if (total !== 100 || strategic >= target) return null;
+    return { other: total - strategic, limit: +(100 - target).toFixed(6) };
+  }
+
+  advice.forWeek = function (state, week, now) {
+    now = now || util.today();
+    var currentWeek = util.weekKey(now);
+    var result = { missingNext: [], staleProgress: [], investment: null, progressDays: PROGRESS_DAYS };
+    if (week <= currentWeek) result.investment = investmentAdvice(state, week);
+    // 事项的状态和下一步是当前值，回看历史周时只核对该周复盘。
+    if (week !== currentWeek) return result;
+
+    var asOf = util.toDateKey(now);
+    var cutoff = util.toDateKey(util.addDays(now, -PROGRESS_DAYS));
+    var lastProgress = Object.create(null);
+    state.logs.forEach(function (log) {
+      if (!String(log.text || '').trim()) return;
+      var day = dateKey(log.date);
+      if (day && day <= asOf && day > (lastProgress[log.itemId] || '')) lastProgress[log.itemId] = day;
+    });
+    state.items.forEach(function (item) {
+      if (!model.isOpen(item) || item.status === '未开始' || !model.isStrategicDir(state, item.directionId)) return;
+      var created = dateKey(item.createdAt);
+      if (created > asOf) return;
+      if (!String(item.nextStep || '').trim()) result.missingNext.push(item);
+      var last = lastProgress[item.id] || '';
+      var trackedSince = last > created ? last : created;
+      if (trackedSince && trackedSince <= cutoff) {
+        result.staleProgress.push({ item: item, lastProgress: last, created: created, days: util.dayDiff(trackedSince, asOf) });
+      }
+    });
+    result.missingNext.sort(model.sortByPriority);
+    result.staleProgress.sort(function (a, b) { return b.days - a.days || a.item.id.localeCompare(b.item.id); });
+    return result;
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
 /* 存储：整个工作台的状态是一个 JSON 对象，可以导出成文件、再导入回来。
    双击打开时它存在浏览器本地；由本地数据服务打开时，同步层（sync.js）会把每次改动写进数据文件，浏览器里只留一份副本 */
 (function (global) {
@@ -2244,8 +2376,9 @@ textarea.draft-text { height: 440px; }
   var APP = 'vd-workbench';
   var DEFAULT_PORT = 18765;             // 老方式页面只探测这个默认端口
   var DEBOUNCE = 400, RETRY = 5000;
+  var AUTOMATION_POLL = 4000;
   var timer = null, retryTimer = null, inFlight = false, popOpen = false, bound = false;
-  var snapshotJob = null;
+  var snapshotJob = null, automationTimer = null, automationPulling = false, automationConflict = false;
 
   var sync = (VD.sync = {
     mode: 'local',      // local：数据在浏览器里；server：数据在本地数据服务的文件里
@@ -2294,9 +2427,9 @@ textarea.draft-text { height: 440px; }
   function writeInfo() {
     if (sync.mode !== 'server') return;
     try {
-      if (global.localStorage) global.localStorage.setItem(INFO_KEY, JSON.stringify({
-        rev: sync.rev, dirty: sync.dirty, conflict: sync.status === 'conflict'
-      }));
+      var info = { rev: sync.rev, dirty: sync.dirty, conflict: sync.status === 'conflict' };
+      if (info.conflict && automationConflict) info.automationConflict = true;
+      if (global.localStorage) global.localStorage.setItem(INFO_KEY, JSON.stringify(info));
     } catch (e) { /* 浏览器不允许存时只是少了断线缓冲 */ }
   }
 
@@ -2349,6 +2482,7 @@ textarea.draft-text { height: 440px; }
         sync.rev = info.rev;
         sync.dirty = true;
         sync.status = 'conflict';
+        automationConflict = !!info.automationConflict;
         adoptQuiet(local);
         writeInfo();
       } else if (data.state) {
@@ -2359,6 +2493,9 @@ textarea.draft-text { height: 440px; }
       }
       render();
       done();
+      if (sync.info && sync.info.workflow && typeof document !== 'undefined' && !automationTimer) {
+        automationTimer = setInterval(function () { if (!document.hidden) sync.pullAutomation(); }, AUTOMATION_POLL);
+      }
     });
   }
 
@@ -2370,6 +2507,7 @@ textarea.draft-text { height: 440px; }
     if (info && info.conflict && local) {
       sync.dirty = true;
       sync.status = 'conflict';
+      automationConflict = !!info.automationConflict;
       adoptQuiet(local);
     } else {
       sync.status = 'offline';
@@ -2434,6 +2572,7 @@ textarea.draft-text { height: 440px; }
       inFlight = false;
       if (status === 200 && data && data.rev) {
         sync.rev = data.rev;
+        automationConflict = false;
         sync.savedAt = data.savedAt || sync.savedAt;
         if (sync.seq === sent) sync.dirty = false;   // 发出请求之后又改过的话，dirty 保持为 true，马上再写一次
         setStatus('idle');
@@ -2443,6 +2582,7 @@ textarea.draft-text { height: 440px; }
         if (sync.dirty) schedule(0);
         advanceSnapshot();
       } else if (status === 409) {
+        automationConflict = !!(data && data.automation);
         setStatus('conflict');
         stopSnapshot('先处理数据冲突，再留快照');
       } else {
@@ -2453,6 +2593,43 @@ textarea.draft-text { height: 440px; }
     }, blocking);
   }
   sync.flushNow = flush;
+
+  sync.whenSaved = function (done) {
+    var deadline = Date.now() + 9000;
+    function check() {
+      if (sync.mode !== 'server' || sync.status === 'conflict' || sync.status === 'damaged' || sync.status === 'offline') return done(false);
+      if (!sync.dirty && !inFlight) return done(sync.status === 'idle');
+      if (Date.now() >= deadline) return done(false);
+      if (!inFlight) flush();
+      setTimeout(check, 100);
+    }
+    check();
+  };
+
+  function canPullAutomation() {
+    return sync.mode === 'server' && sync.info && sync.info.workflow && sync.rev && sync.status === 'idle'
+      && !sync.dirty && !inFlight && !snapshotJob
+      && (!VD.app || !VD.app.canRefreshForAutomation || VD.app.canRefreshForAutomation());
+  }
+
+  sync.pullAutomation = function (done) {
+    done = done || function () {};
+    if (automationPulling || !canPullAutomation()) return done(false);
+    var before = sync.rev;
+    automationPulling = true;
+    request('GET', '/api/workflow/updates?rev=' + encodeURIComponent(before), undefined, function (status, data) {
+      automationPulling = false;
+      if (status !== 200 || !data || !data.state || !data.rev || data.rev === before
+          || sync.rev !== before || !canPullAutomation()) return done(false);
+      sync.rev = data.rev;
+      sync.savedAt = data.modifiedAt || sync.savedAt;
+      adoptQuiet(data.state);
+      writeInfo();
+      if (VD.app && VD.app.refreshAutomation) VD.app.refreshAutomation();
+      else render();
+      done(true);
+    });
+  };
 
   function stopSnapshot(message) {
     if (!snapshotJob) return;
@@ -2521,6 +2698,7 @@ textarea.draft-text { height: 440px; }
         sync.rev = data.rev;
         sync.dirty = false;
         sync.resumed = false;
+        automationConflict = false;
         if (data.modifiedAt) sync.savedAt = data.modifiedAt;
         sync.status = data.damaged ? 'damaged' : 'idle';
         adoptQuiet(data.state, data.damaged);
@@ -2621,7 +2799,8 @@ textarea.draft-text { height: 440px; }
     }
     if (sync.status === 'conflict') {
       return banner('bad', '数据文件在别处被更新过',
-        '可能是另一个窗口保存过，或者 workbench.json 被手工改了。为了不覆盖，这个页面之后的改动还没有写入文件。',
+        automationConflict ? '后台已写入自动导入结果，当前页面也有待保存的改动。先把本页面另存为备份，再选择如何处理。'
+          : '可能是另一个窗口保存过，或者 workbench.json 被手工改了。为了不覆盖，这个页面之后的改动还没有写入文件。',
         '<button class="btn btn-primary" data-sync="reload">重新加载文件里的数据</button>'
         + '<button class="btn btn-danger" data-sync="overwrite">用本页面的数据覆盖文件</button>'
         + '<button class="btn" data-sync="save-local">先把本页面的数据另存为备份</button>');
@@ -2672,7 +2851,10 @@ textarea.draft-text { height: 440px; }
       if (!inside && popOpen) { popOpen = false; render(); }
     });
     /* 页面切到后台或被关掉之前，把还没写完的改动马上写掉 */
-    document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) flush();
+      else sync.pullAutomation();
+    });
     if (global.addEventListener) {
       global.addEventListener('pagehide', function () { try { flush(true); } catch (e) { /* 关页面时的最后一下，失败就算了 */ } });
       global.addEventListener('online', function () { if (sync.status === 'offline') flush(); });
@@ -2683,7 +2865,10 @@ textarea.draft-text { height: 440px; }
   sync._reset = function () {
     clearTimeout(timer);
     clearTimeout(retryTimer);
+    clearInterval(automationTimer);
     timer = retryTimer = null;
+    automationTimer = null;
+    automationPulling = automationConflict = false;
     inFlight = false;
     snapshotJob = null;
     popOpen = false;
@@ -3132,72 +3317,79 @@ textarea.draft-text { height: 440px; }
 (function (global) {
   'use strict';
   var VD = (global.VD = global.VD || {});
-  var util = VD.util;
   var model = VD.model;
   VD.prompt = {};
 
+  function inline(value) {
+    return String(value || '').replace(/\s+/g, ' ').trim();
+  }
+
   /* 在办事项清单：发给爱工作，让它把总结里的记录对上已有事项的编号 */
   VD.prompt.openItemsList = function (state) {
-    var lines = [];
+    var lines = [], byDirection = Object.create(null);
+    state.items.forEach(function (it) {
+      if (!model.isOpen(it)) return;
+      var id = it.directionId;
+      (byDirection[id] || (byDirection[id] = [])).push(inline(it.id) + ' ' + inline(it.title));
+    });
     state.settings.directions.forEach(function (d) {
-      var items = state.items.filter(function (it) {
-        return it.directionId === d.id && model.isOpen(it);
-      });
-      if (!items.length) return;
-      lines.push('【' + d.name + '】');
-      items.forEach(function (it) { lines.push(it.id + ' ' + it.title); });
+      var items = byDirection[d.id];
+      if (!items) return;
+      lines.push('【' + inline(d.name) + '】');
+      lines = lines.concat(items);
     });
     return lines.join('\n');
   };
 
   VD.prompt.summaryTemplate = function (state, period) {
-    var s = state.settings;
-    var dirs = s.directions.filter(function (d) { return d.strategic; }).map(function (d) {
-      return '- ' + d.name + '：' + (d.keywords || []).join('、');
-    }).join('\n');
+    var s = state.settings, fallback = model.fallbackDir(s);
+    var from = period ? period.from : '起始日期', to = period ? period.to : '结束日期';
+    var range = period && period.fromTime && period.toTime
+      ? from + ' ' + period.fromTime + ' 至 ' + to + ' ' + period.toTime + '（按本地时间，含起止分钟）'
+      : from + ' 至 ' + to + '（含首尾）';
+    var dirs = s.directions.map(function (d) {
+      var kind = d.id === fallback.id ? '兜底方向' : d.strategic ? '战略方向' : '非战略方向';
+      var keywords = d.keywords.map(inline).filter(Boolean);
+      return '- ' + inline(d.name) + '（' + kind + '）' + (keywords.length ? ' · 关键词 ' + keywords.join('、') : '');
+    });
+    var cats = s.categories.map(function (cat) {
+      var bits = [inline(cat.name)];
+      var types = cat.types.map(inline).filter(Boolean), keywords = cat.keywords.map(inline).filter(Boolean);
+      if (types.length) bits.push('对应类型 ' + types.join('、'));
+      if (keywords.length) bits.push('关键词 ' + keywords.join('、'));
+      if (cat.support) bits.push('默认算支撑保障');
+      return '- ' + bits.join(' · ');
+    });
+    var example = {
+      format: 'iwork-summary', version: 1, generatedAt: 'YYYY-MM-DD HH:mm', period: { from: from, to: to },
+      source: { email: 0, im: 0 },
+      items: [{ title: '事项标题', date: 'YYYY-MM-DD', type: '进展', summary: '关键信息', todo: '下一步',
+        people: [], channels: [{ type: 'email', count: 1 }], itemId: '' }]
+    };
     return [
-      '你是我的工作助理。请读取【时间范围见第四节】内与我相关的邮件和即时消息，整理成"工作事项总结"，并严格按下面的格式保存为文件。',
+      '请读取 ' + range + '与我相关的邮件和即时消息，整理成工作事项总结。',
       '',
       '一、整理规则',
-      '1. 一件事一条记录。同一件事出现在多封邮件、多条消息里，合并成一条，数量累计到 channels.count。',
-      '2. 只记工作事项，类型限定为：进展、待办、风险、会议、临时协调。寒暄、群发通知、与我无关的不记。',
-      '3. title 用一句话写清"什么事 + 现在什么状态"，不超过 30 个字。',
-      '4. summary 用一两句话说明关键信息；todo 写下一步要做什么，没有就写空字符串。',
-      '5. 我在最后附了"在办事项清单"。如果某条记录是清单里某件事的进展，就把那件事的编号填进 itemId；是新的事就不填。',
-      '6. 不要编造。信息不足的字段留空，宁缺勿错。',
+      '1. 每件事合并成一条，按 email 和 im 分别累计相关邮件、消息的数量，填到 channels。',
+      '2. 只记录与我相关的工作事项。type 从进展、待办、风险、会议、临时协调中选一项。',
+      '3. title 写清事项及当前状态，控制在 30 字内。date 使用范围内实际发生的业务日期，格式为 YYYY-MM-DD。',
+      '4. summary 提炼可核实的进展、结论或风险。todo 写已明确的下一步，未明确时填空字符串。',
+      '5. 对照末尾的在办事项清单。能确认属于哪件事项时填原 itemId，新事项或无法确认时填空字符串。',
       '',
       '二、输出文件',
-      '文件名：总结_{起始日期}_{结束日期}.json（日期格式 YYYY-MM-DD）',
-      '内容：',
-      '{',
-      '  "format": "iwork-summary",',
-      '  "version": 1,',
-      '  "generatedAt": "生成时间，YYYY-MM-DD HH:mm",',
-      '  "period": { "from": "起始日期", "to": "结束日期" },',
-      '  "source": { "email": 读到的邮件数, "im": 读到的消息数 },',
-      '  "items": [',
-      '    {',
-      '      "title": "事项标题",',
-      '      "date": "YYYY-MM-DD",',
-      '      "type": "进展",',
-      '      "summary": "关键信息",',
-      '      "todo": "下一步",',
-      '      "people": ["涉及的人"],',
-      '      "channels": [ { "type": "email", "count": 3 }, { "type": "im", "count": 12 } ],',
-      '      "itemId": "属于在办事项时填编号，如 I-0012；否则为空字符串"',
-      '    }',
-      '  ]',
-      '}',
+      '保存为 UTF-8 JSON 文件「总结_' + from + '_' + to + '.json」。请按下例填写真实生成时间、读取总数和事项内容，保留所选 period。没有事项时将 items 设为空数组。文件正文只包含 JSON。',
+      JSON.stringify(example, null, 2),
       '',
-      '三、方向参考（帮你理解事项归属，不需要输出）',
-      dirs,
-      '不属于以上方向的事项（考核、汇报、行政、临时协调等）照常记录，工作台会归到"非战略"。',
+      '三、当前项目配置（供理解和匹配，输出仍使用第二节字段）',
+      '工作台按战略方向关键词预填方向，未命中时归到「' + inline(fallback.name) + '」。这些工作事项也照常记录。',
+      dirs.join('\n'),
       '',
-      '四、时间范围',
-      period ? period.from + ' 至 ' + period.to : '【在这里填写，例如：2026-12-08 至 2026-12-12】',
+      '业务类别用于理解事项。工作台依次按记录类型、关键词预填，未命中时采用默认类别。',
+      cats.join('\n'),
+      '默认类别 · 战略方向用「' + inline(s.defaultCategoryStrategic) + '」，非战略方向用「' + inline(s.defaultCategoryOther) + '」。',
       '',
-      '五、在办事项清单',
-      period ? VD.prompt.openItemsList(state) || '（当前没有在办事项）' : '【粘贴工作台"设置"页复制出来的清单】'
+      '四、当前在办事项清单',
+      VD.prompt.openItemsList(state) || '（当前没有在办事项）'
     ].join('\n');
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -3506,6 +3698,146 @@ textarea.draft-text { height: 440px; }
 
 </script>
   <script>
+/* 价值档案复用事项、进展记录和来源文件，单独记录个人贡献与成果。 */
+(function (global) {
+  'use strict';
+  var VD = global.VD;
+  var util = VD.util, model = VD.model;
+  var value = (VD.value = {});
+
+  value.USES = ['月报', '述职', '年度考核', '晋升'];
+  value.FIELDS = [['problem', '业务问题'], ['contribution', '个人贡献'], ['outcome', '成果与影响']];
+
+  function cleanText(input) {
+    return typeof input === 'string' ? input.trim() : '';
+  }
+
+  function ids(input) {
+    if (!Array.isArray(input)) return [];
+    return Array.from(new Set(input.filter(function (id) { return typeof id === 'string' && id.trim(); })));
+  }
+
+  function normalize(input) {
+    var row = input || {};
+    var date = util.parseDate(row.updatedAt);
+    return {
+      problem: cleanText(row.problem),
+      contribution: cleanText(row.contribution),
+      outcome: cleanText(row.outcome),
+      logIds: ids(row.logIds),
+      sourceIds: ids(row.sourceIds),
+      uses: value.USES.filter(function (label) { return Array.isArray(row.uses) && row.uses.indexOf(label) >= 0; }),
+      updatedAt: date ? util.toDateKey(date) : ''
+    };
+  }
+
+  function hasContent(record) {
+    return !!(record.problem || record.contribution || record.outcome || record.logIds.length || record.sourceIds.length);
+  }
+
+  value.get = function (item) {
+    if (!item.achievement) return null;
+    var record = normalize(item.achievement);
+    return hasContent(record) ? record : null;
+  };
+
+  value.isCandidate = function (item) {
+    return item.status === '已完成' || !!(cleanText(item.valueTech) || cleanText(item.valueBiz));
+  };
+
+  value.index = function (state) {
+    return { logsByItem: model.indexLogs(state), sourcesById: model.indexSources(state) };
+  };
+
+  function byLogDate(a, b) {
+    return String(b.date || '').localeCompare(String(a.date || '')) || (Number(b.at) || 0) - (Number(a.at) || 0);
+  }
+
+  value.options = function (state, item, index) {
+    index = index || value.index(state);
+    var logs = (index.logsByItem[item.id] || []).filter(function (log) { return typeof log.id === 'string' && log.id.trim(); });
+    var sourceIds = ids((item.sourceIds || []).concat(logs.map(function (log) { return log.sourceId; })));
+    var sources = sourceIds.map(function (id) { return index.sourcesById[id]; }).filter(Boolean);
+    return { logs: logs.sort(byLogDate), sources: sources };
+  };
+
+  function selectedEvidence(record, options) {
+    var selectedLogs = new Set(record.logIds), selectedSources = new Set(record.sourceIds);
+    var logs = options.logs.filter(function (log) { return selectedLogs.delete(log.id); });
+    var sources = options.sources.filter(function (source) { return selectedSources.delete(source.id); });
+    return { logs: logs, sources: sources, missingLogIds: Array.from(selectedLogs), missingSourceIds: Array.from(selectedSources) };
+  }
+
+  value.evidence = function (state, item, index) {
+    var record = value.get(item);
+    return record ? selectedEvidence(record, value.options(state, item, index))
+      : { logs: [], sources: [], missingLogIds: [], missingSourceIds: [] };
+  };
+
+  value.save = function (state, item, input) {
+    var record = normalize(input), previous = value.get(item), options = value.options(state, item);
+    var logIds = new Set(previous ? previous.logIds : []), sourceIds = new Set(previous ? previous.sourceIds : []);
+    options.logs.forEach(function (log) { logIds.add(log.id); });
+    options.sources.forEach(function (source) { sourceIds.add(source.id); });
+    record.logIds = record.logIds.filter(function (id) { return logIds.has(id); });
+    record.sourceIds = record.sourceIds.filter(function (id) { return sourceIds.has(id); });
+    if (!hasContent(record)) return false;
+    record.updatedAt = util.nowKey();
+    item.achievement = record;
+    return true;
+  };
+
+  value.merge = function (from, to) {
+    var extra = value.get(from);
+    if (!extra) return;
+    var record = value.get(to);
+    if (!record) {
+      to.achievement = extra;
+      return;
+    }
+    value.FIELDS.forEach(function (field) {
+      var key = field[0];
+      if (extra[key] && extra[key] !== record[key]) {
+        record[key] = [record[key], extra[key]].filter(Boolean).join('\n\n');
+      }
+    });
+    record.logIds = ids(record.logIds.concat(extra.logIds));
+    record.sourceIds = ids(record.sourceIds.concat(extra.sourceIds));
+    record.uses = value.USES.filter(function (label) { return record.uses.indexOf(label) >= 0 || extra.uses.indexOf(label) >= 0; });
+    record.updatedAt = record.updatedAt > extra.updatedAt ? record.updatedAt : extra.updatedAt;
+    to.achievement = record;
+  };
+
+  value.text = function (state, item, index) {
+    var record = value.get(item);
+    if (!record) return '';
+    index = index || value.index(state);
+    var evidence = value.evidence(state, item, index);
+    var origin = model.itemOrigin(state, item, index.sourcesById, index.logsByItem);
+    var lines = [item.id + ' ' + item.title, '方向 ' + model.dir(state, item.directionId).name];
+    if (origin.date) lines.push('归属 ' + origin.week + ' · ' + origin.month);
+    if (item.doneAt) lines.push('完成日期 ' + item.doneAt);
+    if (record.uses.length) lines.push('材料用途 ' + record.uses.join('、'));
+    value.FIELDS.forEach(function (field) {
+      if (record[field[0]]) lines.push('', '【' + field[1] + '】', record[field[0]]);
+    });
+    if (evidence.logs.length) {
+      lines.push('', '【证据 · 进展记录】');
+      evidence.logs.forEach(function (log) {
+        var source = index.sourcesById[log.sourceId];
+        lines.push('• ' + log.date + (source ? ' · ' + (source.name || source.id) : '') + ' ' + cleanText(log.text));
+      });
+    }
+    if (evidence.sources.length) {
+      lines.push('', '【证据 · 来源文件】');
+      evidence.sources.forEach(function (source) { lines.push('• ' + (source.name || source.id)); });
+    }
+    return lines.join('\n');
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
 /* 月度统计：把事项、进展记录、周复盘按月或按年汇总成数字和清单，并生成汇报用的文字稿和 Excel 的各张表。
    不涉及界面，能在 Node 里直接测。口径见程序设计说明书 6.6。 */
 (function (global) {
@@ -3530,6 +3862,7 @@ textarea.draft-text { height: 440px; }
     var ls = b.logs[it.id];
     return ls && ls.length ? ls[ls.length - 1] : null;
   }
+  function riskReason(reason) { return reason === '卡点' || reason.indexOf('逾期') === 0; }
 
   /* 两个左闭右开区间重叠的天数 */
   function overlapDays(a, b) {
@@ -3711,10 +4044,8 @@ textarea.draft-text { height: 440px; }
     var activeIds = {};
     b.active.forEach(function (it) { activeIds[it.id] = true; });
     var lists = b.lists = {};
-    lists.risk = model.attention(state).filter(function (a) {
-      if (!activeIds[a.item.id]) return false;
-      return a.reasons.some(function (r) { return r === '卡点' || r.indexOf('逾期') === 0; });
-    });
+    lists.currentRisk = model.attention(state).filter(function (a) { return a.reasons.some(riskReason); });
+    lists.risk = lists.currentRisk.filter(function (a) { return activeIds[a.item.id]; });
     lists.focus = b.active.filter(function (it) {
       return model.isOpen(it) && isStrategic(state, it) && b.logs[it.id].length > 0;
     }).map(function (it) { return { item: it, last: lastLog(b, it) }; })
@@ -3819,6 +4150,83 @@ textarea.draft-text { height: 440px; }
       out.push('- ' + title(it) + '：' + cell(it.nextStep || '下一步待确认') + (it.dueDate ? '（截止 ' + it.dueDate + '）' : ''));
     });
     return out.join('\n');
+  };
+
+  stats.project = function (state, b) {
+    var today = util.nowKey(), out = ['# ' + b.label + ' 项目管理版', ''];
+    if (b.startKey > today) {
+      out.push('所选时期尚未开始。');
+      return out.join('\n');
+    }
+    var t = b.totals, doneIds = new Set(b.done.map(function (it) { return it.id; }));
+    var activeIds = new Set(b.active.map(function (it) { return it.id; }));
+    var followup = b.lists.nextUp.filter(function (it) { return b.isCurrent || activeIds.has(it.id); });
+    var followupIds = new Set(followup.map(function (it) { return it.id; }));
+    var risks = b.lists.currentRisk.filter(function (r) { return followupIds.has(r.item.id); });
+    var sources = model.indexSources(state);
+
+    function table(columns, rows) {
+      out.push('| ' + columns.join(' | ') + ' |', '| ' + columns.map(function () { return '---'; }).join(' | ') + ' |');
+      rows.forEach(function (row) { out.push('| ' + row.map(cell).join(' | ') + ' |'); });
+      out.push('');
+    }
+    function sourceName(log) {
+      var source = log && sources[log.sourceId];
+      return source && source.name || '';
+    }
+    function progressRow(it) {
+      var last = lastLog(b, it), notes = [], evidence = [];
+      if (doneIds.has(it.id)) {
+        var archive = VD.value && VD.value.get(it);
+        var outcome = archive && archive.outcome;
+        notes.push(it.doneAt + ' 完成');
+        if (outcome) notes.push('档案成果 ' + outcome);
+        else if (it.valueBiz || it.valueTech) notes.push(it.valueBiz || it.valueTech);
+        if (archive && archive.logIds.length) {
+          var selected = b.logs[it.id].filter(function (log) { return archive.logIds.indexOf(log.id) >= 0; }).pop();
+          if (selected && selected !== last) notes.push('档案证据 ' + selected.date + ' ' + selected.text);
+          if (sourceName(selected)) evidence.push(sourceName(selected));
+        }
+      }
+      if (last) notes.push(last.date + ' ' + last.text);
+      if (sourceName(last) && evidence.indexOf(sourceName(last)) < 0) evidence.push(sourceName(last));
+      if (!notes.length) {
+        notes.push(util.inRange(it.createdAt, b.effective) ? it.createdAt + ' 新建' : it.updatedAt + ' 更新台账');
+      }
+      return [it.id, it.title, it.owner || '待确认', notes.join(' · '), evidence.join('、')];
+    }
+    function actionRow(it, status) {
+      return [it.id, it.title, model.dir(state, it.directionId).name, it.owner || '待确认', status,
+        it.dueDate || '待确认', cell(it.nextStep) || '待确认'];
+    }
+    var actions = ['编号', '事项', '方向', '负责人', '当前状态', '截止日期', '下一步'];
+    out.push('> 期内活动截至 ' + b.asOf + '。方向、负责人和档案成果取当前台账。', '',
+      '## 期内概览', '', '活跃 ' + t.active + ' 件，新建 ' + t.created + ' 件，完成 ' + t.done + ' 件，进展 ' + t.logs + ' 条。', '',
+      '## 分方向进展', '');
+    var directions = b.byDir.filter(function (d) { return d.active; }).sort(function (a, c) {
+      return Number(c.strategic) - Number(a.strategic);
+    });
+    if (!directions.length) out.push('本期暂无活跃事项。', '');
+    directions.forEach(function (d) {
+      var items = d.items.slice().sort(function (a, c) {
+        return Number(doneIds.has(c.id)) - Number(doneIds.has(a.id)) || model.sortByPriority(a, c);
+      });
+      out.push('### ' + cell(d.name) + '（活跃 ' + d.active + ' 件，完成 ' + d.done + ' 件）', '');
+      table(['编号', '事项', '负责人', '本期交付与进展', '来源文件'], items.map(progressRow));
+    });
+
+    out.push('## 当前卡点与逾期', '',
+      '> 状态截至 ' + today + '。' + (b.isCurrent ? '包含当前在办事项。' : '范围为本期活跃且当前仍在办的事项。'), '');
+    if (!risks.length) out.push('暂无卡点或逾期事项。', '');
+    else {
+      var riskColumns = actions.slice();
+      riskColumns[4] = '当前风险';
+      table(riskColumns, risks.map(function (r) { return actionRow(r.item, r.reasons.filter(riskReason).join('、')); }));
+    }
+    out.push('## 后续行动', '', '按当前计划列出在办事项，战略方向优先。', '');
+    if (!followup.length) out.push('暂无在办事项。');
+    else table(actions, followup.map(function (it) { return actionRow(it, it.status); }));
+    return out.join('\n').trimEnd();
   };
 
   stats.draft = function (state, b, trend) {
@@ -4348,7 +4756,7 @@ textarea.draft-text { height: 440px; }
           if (week) { selectWeek(week); return; }
           var query = t.getAttribute('data-query');
           if (query) { VD.app.navigate('ledger', queryFor(query, d.week)); return; }
-          var id = t.getAttribute('data-id');
+          var id = t.getAttribute('data-id') || t.getAttribute('data-advice-item');
           if (id) { VD.app.openItem(id); return; }
           var go = t.getAttribute('data-go');
           if (go) {
@@ -4366,8 +4774,50 @@ textarea.draft-text { height: 440px; }
   function html(state, d) {
     return '<div class="grid grid-kpis">' + kpiHTML(d) + '</div>'
       + '<section class="card dashboard-queue" id="attention" tabindex="-1" aria-labelledby="queue-title">' + queueContents(d) + '</section>'
+      + adviceHTML(state, d)
       + '<div class="grid grid-2">' + investHTML(state, d) + trendHTML(state, d) + '</div>'
       + '<div class="grid grid-dirs" style="--cols:' + Math.min(d.columns.length, 6) + '">' + d.columns.map(function (c) { return colHTML(c, d); }).join('') + '</div>';
+  }
+
+  function adviceHTML(state, d) {
+    var suggestions = VD.advice.forWeek(state, d.week);
+    var groups = '';
+    if (suggestions.missingNext.length) {
+      groups += adviceGroup('advice-next', '为 ' + suggestions.missingNext.length + ' 件战略事项明确下一步',
+        suggestions.missingNext.map(function (item) { return adviceItem(item, item.status + ' · 台账中未填写下一步'); }));
+    }
+    if (suggestions.staleProgress.length) {
+      groups += adviceGroup('advice-progress', '核对 ' + suggestions.staleProgress.length + ' 件 ' + suggestions.progressDays + ' 天以上未见新进展记录的战略事项',
+        suggestions.staleProgress.map(function (entry) {
+          var date = entry.lastProgress && entry.lastProgress >= entry.created
+            ? '最近进展 ' + entry.lastProgress + ' · 距今 ' + entry.days + ' 天'
+            : '创建 ' + entry.created + ' · 创建后 ' + entry.days + ' 天未见进展记录';
+          return adviceItem(entry.item, date);
+        }));
+    }
+    var investment = suggestions.investment;
+    if (investment) {
+      groups += '<li class="advice-review"><div><strong>评估可委派、合并或简化的非战略工作</strong>'
+        + '<p class="muted small">已保存的周复盘中，按当前方向分类，非战略投入为 ' + investment.other + '%，高于按当前战略目标折算的 '
+        + investment.limit + '%。</p></div>'
+        + '<button type="button" class="text-button" data-advice-review data-go="review">查看周复盘</button></li>';
+    }
+    var empty = d.isCurrent ? '本周暂无管理建议。' : '所选周暂无投入调整建议。';
+    return '<section class="card" id="management-advice" aria-labelledby="advice-title">'
+      + '<div class="card-head mid"><h3 id="advice-title">管理建议</h3><span class="sub">'
+      + (d.isCurrent ? '依据台账和周复盘' : '所选周的投入建议 · 事项建议在本周查看') + '</span></div>'
+      + (groups ? '<ul class="attn advice-list">' + groups + '</ul>' : '<p class="muted small">' + empty + '</p>') + '</section>';
+  }
+
+  function adviceGroup(id, title, rows) {
+    return '<li><details class="advice-details" id="' + id + '"><summary>' + title + '</summary>'
+      + '<ul class="attn">' + rows.join('') + '</ul></details></li>';
+  }
+
+  function adviceItem(item, reason) {
+    return '<li><button type="button" class="attention-item" data-advice-item="' + util.esc(item.id) + '">'
+      + '<span class="attention-detail"><span class="id">' + util.esc(item.id) + '</span><span class="t">' + util.esc(item.title) + '</span>'
+      + '<span class="muted small">' + util.esc(reason) + ' · 负责人 ' + util.esc(item.owner || '待指定') + '</span></span></button></li>';
   }
 
   function deltaText(delta) {
@@ -4550,6 +5000,14 @@ textarea.draft-text { height: 440px; }
     active: '每个月有创建、完成或进展记录的事项数，按方向分色',
     done: '每个月完成的事项数，按方向分色'
   };
+  var DRAFTS = {
+    summary: {
+      name: '短摘要', prefix: '工作摘要_',
+      make: function (state, b) { return stats.summary(state, b, view.plans[b.key]); }
+    },
+    project: { name: '项目管理版', prefix: '项目管理汇报_', make: stats.project },
+    draft: { name: '完整素材稿', prefix: '工作总结素材_', make: stats.draft }
+  };
 
   /* 用户改过的内容按时期和稿件类型暂存在当前页，切换台账时一并清掉。 */
   var view, root;
@@ -4574,6 +5032,10 @@ textarea.draft-text { height: 440px; }
     }
     var trend = stats.trend(state, view.type, view.key);
     root.innerHTML = '<div class="view">' + html(state, b, trend) + '</div>';
+    if (view.draft) {
+      var key = draftKey();
+      root.querySelector('#draft-text').value = key in view.edits ? view.edits[key] : DRAFTS[view.draft].make(state, b, trend);
+    }
     root.firstChild.addEventListener('click', onClick);
     root.firstChild.addEventListener('input', function (e) {
       if (e.target.id === 'draft-text') view.edits[draftKey()] = e.target.value;
@@ -4622,7 +5084,7 @@ textarea.draft-text { height: 440px; }
       + '<div class="grid grid-2">' + resultsHTML(state, b) + focusHTML(state, b) + '</div>'
       + '<div class="grid grid-2">' + riskHTML(b) + nextHTML(state, b) + '</div>'
       + notesHTML()
-      + (view.draft ? draftHTML(state, b, trend) : '');
+      + (view.draft ? draftHTML(b) : '');
   }
 
   /* 口径和限制：默认收起，点开才看 */
@@ -4650,8 +5112,7 @@ textarea.draft-text { height: 440px; }
       + '<span class="spacer"></span>'
       + '<span class="stats-asof">数据截至 ' + b.asOf + '</span>'
       + '<button class="btn btn-primary" data-act="xlsx">导出 Excel</button>'
-      + '<button class="btn" data-act="summary">短摘要</button>'
-      + '<button class="btn" data-act="draft">完整素材稿</button>'
+      + draftButtons(false)
       + '</div>';
   }
 
@@ -4896,18 +5357,24 @@ textarea.draft-text { height: 440px; }
       }).join('') + '</details>';
   }
 
-  function draftHTML(state, b, trend) {
-    var short = view.draft === 'summary', key = draftKey();
-    var text = key in view.edits ? view.edits[key] : short ? stats.summary(state, b, view.plans[b.key]) : stats.draft(state, b, trend);
-    return '<div class="card" id="draft-panel"><div class="card-head mid"><h3>' + (short ? '短摘要' : '完整素材稿') + '</h3><div class="btn-row draft-actions">'
-      + '<button class="btn btn-sm" data-act="' + (short ? 'draft' : 'summary') + '">' + (short ? '完整素材稿' : '短摘要') + '</button>'
+  function draftButtons(inPanel) {
+    return Object.keys(DRAFTS).filter(function (id) { return !inPanel || id !== view.draft; }).map(function (id) {
+      return '<button class="btn' + (inPanel ? ' btn-sm' : '') + '" data-act="' + id + '"'
+        + (inPanel ? '' : ' aria-pressed="' + (id === view.draft) + '"') + '>' + DRAFTS[id].name + '</button>';
+    }).join('');
+  }
+
+  function draftHTML(b) {
+    var name = DRAFTS[view.draft].name;
+    return '<div class="card" id="draft-panel"><div class="card-head mid"><h3>' + name + '</h3><div class="btn-row draft-actions">'
+      + draftButtons(true)
       + '<button class="btn btn-sm btn-primary" data-act="copy-draft">复制全文</button>'
       + '<button class="btn btn-sm" data-act="save-draft">保存为 .md</button>'
       + '<button class="btn btn-sm" data-act="regenerate">重新生成</button>'
       + '<button class="btn btn-sm" data-act="close-draft">收起</button></div></div>'
-      + (short ? plansHTML(b) : '')
-      + '<p class="muted small draft-note">可直接编辑。手改稿仅在本页暂存，后续台账更新请点“重新生成”。刷新或关闭网页前请保存。</p>'
-      + '<textarea class="input code draft-text" id="draft-text" spellcheck="false">' + util.esc(text) + '</textarea></div>';
+      + (view.draft === 'summary' ? plansHTML(b) : '')
+      + '<p class="muted small draft-note">各版本和时期独立保留编辑内容。刷新或关闭网页前请保存。需要按最新台账重写时，可重新生成。</p>'
+      + '<textarea class="input code draft-text" id="draft-text" aria-label="' + name + '正文" spellcheck="false"></textarea></div>';
   }
 
   /* ---------- 操作 ---------- */
@@ -4977,7 +5444,7 @@ textarea.draft-text { height: 440px; }
       util.downloadBytes(name, xlsx.build(stats.sheets(state, b, trend)),
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       util.toast('已导出 ' + name);
-    } else if (act === 'draft' || act === 'summary' || act === 'regenerate') {
+    } else if (act === 'regenerate' || Object.prototype.hasOwnProperty.call(DRAFTS, act)) {
       if (act === 'regenerate') {
         if (draftKey() in view.edits && !global.confirm('重新生成会覆盖这份手改稿，继续吗？')) return;
         delete view.edits[draftKey()];
@@ -4989,12 +5456,288 @@ textarea.draft-text { height: 440px; }
     } else if (act === 'copy-draft') {
       util.copyText(readDraft(), function (ok) { util.toast(ok ? '已复制' : '复制失败，请在文本框里手动全选复制'); });
     } else if (act === 'save-draft') {
-      var file = (view.draft === 'summary' ? '工作摘要_' : '工作总结素材_') + fileKey(view) + '.md';
+      var file = DRAFTS[view.draft].prefix + fileKey(view) + '.md';
       util.download(file, readDraft(), 'text/markdown');
       util.toast('已保存 ' + file);
     } else if (act === 'close-draft') {
       view.draft = '';
       draw();
+    }
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/* 价值档案：从台账整理成果，引用原有进展和来源，供汇报时复用。 */
+(function (global) {
+  'use strict';
+  var VD = global.VD;
+  var util = VD.util, model = VD.model, store = VD.store, ui = VD.ui, value = VD.value;
+  var view = (VD.views = VD.views || {}).value = {};
+  var PAGE_SIZE = 24;
+  var STATES = [['ready', '档案及候选'], ['saved', '已归档'], ['candidate', '待归档'], ['all', '全部事项']];
+  var FILTERS = ['q', 'direction', 'period', 'state', 'use'];
+  var root, filters, drafts, currentId, page;
+
+  view.reset = function () {
+    root = null;
+    filters = { q: '', direction: '', period: '', state: 'ready', use: '' };
+    drafts = Object.create(null);
+    currentId = '';
+    page = 0;
+  };
+  view.reset();
+
+  function options(choices, selected) {
+    return choices.map(function (choice) {
+      return '<option value="' + util.esc(choice[0]) + '"' + (choice[0] === selected ? ' selected' : '') + '>'
+        + util.esc(choice[1]) + '</option>';
+    }).join('');
+  }
+
+  function originOptions(state, index) {
+    var months = new Set(), weeks = new Set();
+    state.items.forEach(function (item) {
+      var origin = model.itemOrigin(state, item, index.sourcesById, index.logsByItem);
+      if (origin.month) months.add(origin.month);
+      if (origin.week) weeks.add(origin.week);
+    });
+    if (!months.has(filters.period) && !weeks.has(filters.period)) filters.period = '';
+    function sorted(values) { return Array.from(values).sort().reverse(); }
+    return options([['', '全部归属时期']], filters.period)
+      + '<optgroup label="归属月">' + options(sorted(months).map(function (month) {
+        return [month, util.monthLabel(month)];
+      }), filters.period) + '</optgroup>'
+      + '<optgroup label="归属周">' + options(sorted(weeks).map(function (week) {
+        return [week, week + ' · ' + util.weekLabel(week)];
+      }), filters.period) + '</optgroup>';
+  }
+
+  function select(name, label, choices) {
+    return '<select class="input" aria-label="' + label + '" id="value-' + name + '">' + choices + '</select>';
+  }
+
+  view.render = function (el, params) {
+    root = el;
+    var state = store.state;
+    if (params && model.itemById(state, params.itemId)) currentId = params.itemId;
+    var directions = state.settings.directions.map(function (direction) { return [direction.id, direction.name]; });
+    if (!directions.some(function (row) { return row[0] === filters.direction; })) filters.direction = '';
+    var uses = value.USES.map(function (label) { return [label, label]; });
+    el.innerHTML = '<div class="view">'
+      + '<div class="card value-intro"><h1>价值档案</h1><p class="muted">可从已完成或已填价值描述的候选事项开始，也可从任意事项详情新增档案。</p></div>'
+      + '<div id="value-editor"></div><section class="card value-list" aria-labelledby="value-results-title">'
+      + '<div class="filters">'
+      + '<input class="input w-q" id="value-q" aria-label="搜索价值档案" placeholder="搜索事项或成果" value="' + util.esc(filters.q) + '">'
+      + select('state', '档案状态', options(STATES, filters.state))
+      + select('direction', '方向', options([['', '全部方向']].concat(directions), filters.direction))
+      + select('period', '归属时期', originOptions(state, value.index(state)))
+      + select('use', '材料用途', options([['', '全部用途']].concat(uses), filters.use))
+      + '<span class="spacer"></span><button type="button" class="btn" data-value-act="download">导出筛选档案</button>'
+      + '</div><div id="value-results"></div></section></div>';
+    var container = el.firstChild;
+    container.addEventListener('click', onClick);
+    container.addEventListener('input', onInput);
+    container.addEventListener('change', onInput);
+    container.addEventListener('submit', onSave);
+    drawList();
+    drawEditor();
+  };
+
+  function rows(state, index) {
+    var q = util.norm(filters.q), matches = [];
+    state.items.forEach(function (item) {
+      if (filters.direction && item.directionId !== filters.direction) return;
+      var record = value.get(item), candidate = value.isCandidate(item);
+      if (filters.state === 'candidate' && (record || !candidate)) return;
+      if (filters.state === 'saved' && !record) return;
+      if (filters.state === 'ready' && !record && !candidate) return;
+      if (filters.use && (!record || record.uses.indexOf(filters.use) < 0)) return;
+      var text = [item.id, item.title, item.valueTech, item.valueBiz];
+      if (record) text.push(record.problem, record.contribution, record.outcome);
+      if (q && util.norm(text.join(' ')).indexOf(q) < 0) return;
+      var origin = model.itemOrigin(state, item, index.sourcesById, index.logsByItem);
+      if (filters.period && filters.period !== origin.month && filters.period !== origin.week) return;
+      var date = (record && record.updatedAt) || item.doneAt || origin.date;
+      matches.push({ item: item, record: record, origin: origin, date: date });
+    });
+    return matches.sort(function (a, b) {
+      return Number(!!b.record) - Number(!!a.record) || b.date.localeCompare(a.date) || a.item.id.localeCompare(b.item.id);
+    });
+  }
+
+  function rowHTML(state, row, index) {
+    var item = row.item, record = row.record;
+    var labels = [model.dir(state, item.directionId).name, item.status];
+    if (row.origin.week) labels.push('归属 ' + row.origin.week + ' · ' + row.origin.month);
+    if (item.doneAt) labels.push('完成 ' + item.doneAt);
+    if (record && record.updatedAt) labels.push('整理 ' + record.updatedAt);
+    var hint = item.valueBiz || item.valueTech || '';
+    if (record) {
+      var evidence = value.evidence(state, item, index);
+      var missing = evidence.missingLogIds.length + evidence.missingSourceIds.length;
+      labels.push('关联证据 ' + (evidence.logs.length + evidence.sources.length) + ' 条');
+      if (missing) labels.push(missing + ' 条证据不可用');
+      hint = record.outcome || record.contribution || record.problem || hint;
+    }
+    return '<li class="value-row"><div class="value-row-body"><h3>' + util.esc(item.title) + '</h3>'
+      + '<div class="muted small">' + util.esc([item.id].concat(labels).join(' · ')) + '</div>'
+      + (hint ? '<p class="value-preview">' + util.esc(hint) + '</p>' : '')
+      + (record && record.uses.length ? '<div class="value-tags">' + record.uses.map(function (tag) {
+        return '<span class="tag">' + util.esc(tag) + '</span>';
+      }).join('') + '</div>' : '')
+      + '</div><button type="button" class="btn" data-value-act="edit" data-id="' + util.esc(item.id) + '">'
+      + (record ? '查看档案' : '整理成果') + '</button></li>';
+  }
+
+  function drawList() {
+    var state = store.state, index = value.index(state), matches = rows(state, index);
+    var pageCount = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+    page = Math.min(pageCount - 1, page);
+    var result = root.querySelector('#value-results');
+    var saved = matches.filter(function (row) { return row.record; }).length;
+    root.querySelector('[data-value-act="download"]').disabled = !saved;
+    result.innerHTML = '<div class="card-head ledger-results"><h2 id="value-results-title" tabindex="-1">成果记录</h2>'
+      + '<span class="muted small" aria-live="polite">共 ' + matches.length + ' 项 · 已归档 ' + saved + ' 项</span></div>'
+      + (matches.length ? '<ul class="value-rows">' + matches.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(function (row) {
+        return rowHTML(state, row, index);
+      }).join('') + '</ul>' : '<div class="empty">没有符合条件的事项。可切换到全部事项，或从事项详情打开价值档案。</div>')
+      + (pageCount > 1 ? '<div class="ledger-pager value-pager">'
+        + '<button type="button" class="btn btn-sm" data-value-act="prev"' + (page === 0 ? ' disabled' : '') + '>上一页</button>'
+        + '<span class="muted small">' + (page + 1) + ' / ' + pageCount + '</span>'
+        + '<button type="button" class="btn btn-sm" data-value-act="next"' + (page + 1 === pageCount ? ' disabled' : '') + '>下一页</button></div>' : '');
+  }
+
+  function check(name, id, label, selected, detail) {
+    return '<label class="value-option"><input type="checkbox" data-value-' + name + '="' + util.esc(id) + '"'
+      + (selected.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + util.esc(label)
+      + (detail ? '<span class="value-evidence-text">' + util.esc(detail) + '</span>' : '') + '</span></label>';
+  }
+
+  function evidenceHTML(state, item, draft) {
+    var index = value.index(state), available = value.options(state, item, index);
+    var optionLogIds = new Set(available.logs.map(function (log) { return log.id; }));
+    var optionSourceIds = new Set(available.sources.map(function (source) { return source.id; }));
+    var logs = available.logs.map(function (log) {
+      var source = index.sourcesById[log.sourceId];
+      return check('log', log.id, log.date + (source ? ' · ' + (source.name || source.id) : ''), draft.logIds, log.text);
+    }).concat(draft.logIds.filter(function (id) { return !optionLogIds.has(id); }).map(function (id) {
+      return check('log', id, '已无法找到进展记录 ' + id, draft.logIds);
+    }));
+    var sources = available.sources.map(function (source) {
+      return check('source', source.id, source.name || source.id, draft.sourceIds);
+    }).concat(draft.sourceIds.filter(function (id) { return !optionSourceIds.has(id); }).map(function (id) {
+      return check('source', id, '已无法找到来源文件 ' + id, draft.sourceIds);
+    }));
+    return '<div class="value-evidence">'
+      + '<fieldset><legend>进展记录</legend><div class="value-evidence-list">'
+      + (logs.join('') || '<p class="muted small">暂无进展记录，可在事项详情添加。</p>') + '</div></fieldset>'
+      + '<fieldset><legend>来源文件</legend><div class="value-evidence-list">'
+      + (sources.join('') || '<p class="muted small">暂无关联的导入来源。</p>') + '</div></fieldset></div>';
+  }
+
+  function drawEditor(focus) {
+    var state = store.state, item = model.itemById(state, currentId);
+    var panel = root.querySelector('#value-editor');
+    if (!item) { panel.innerHTML = ''; return; }
+    var record = value.get(item), draft = drafts[item.id] || record || { uses: [], logIds: [], sourceIds: [] };
+    var fields = value.FIELDS.map(function (field) {
+      return '<div class="field"><label for="value-' + field[0] + '">' + field[1] + '</label><textarea rows="3" class="input" id="value-'
+        + field[0] + '">\n' + util.esc(draft[field[0]]) + '</textarea></div>';
+    });
+    var previous = [item.valueTech && '科技价值 ' + item.valueTech, item.valueBiz && '业务增量 ' + item.valueBiz].filter(Boolean);
+    panel.innerHTML = '<form class="card value-edit" id="value-form" data-item-id="' + util.esc(item.id) + '">'
+      + '<div class="card-head value-editor-head"><div><h2 id="value-heading" tabindex="-1">' + util.esc(item.title) + '</h2>'
+      + '<span class="muted small">' + util.esc(item.id + ' · ' + model.dir(state, item.directionId).name) + '</span></div>'
+      + '<div class="value-actions"><button type="button" class="btn" data-value-act="details">事项详情</button>'
+      + '<button type="button" class="btn" data-value-act="close">收起档案</button></div></div>'
+      + (previous.length ? '<p class="value-previous muted small">' + util.esc(previous.join('\n')) + '</p>' : '')
+      + '<div class="value-fields">' + fields.join('') + '</div>'
+      + '<fieldset><legend>材料用途</legend><div class="value-uses">' + value.USES.map(function (label) {
+        return check('use', label, label, draft.uses);
+      }).join('') + '</div></fieldset>'
+      + evidenceHTML(state, item, draft)
+      + '<div class="value-actions">'
+      + '<button type="submit" class="btn btn-primary" data-value-act="save">保存档案</button>'
+      + (record ? '<button type="button" class="btn" data-value-act="copy">复制已保存档案</button>'
+        + '<button type="button" class="btn btn-danger" data-value-act="remove">删除档案</button>' : '') + '</div></form>';
+    if (focus) panel.querySelector('#value-heading').focus();
+  }
+
+  function readForm(form) {
+    function checked(name) {
+      var attr = 'data-value-' + name;
+      return Array.from(form.querySelectorAll('[' + attr + ']:checked'), function (input) { return input.getAttribute(attr); });
+    }
+    return {
+      problem: form.querySelector('#value-problem').value,
+      contribution: form.querySelector('#value-contribution').value,
+      outcome: form.querySelector('#value-outcome').value,
+      logIds: checked('log'), sourceIds: checked('source'), uses: checked('use')
+    };
+  }
+
+  function onInput(e) {
+    var form = e.target.closest('#value-form');
+    if (form) {
+      drafts[form.getAttribute('data-item-id')] = readForm(form);
+      return;
+    }
+    var key = e.target.id.replace(/^value-/, '');
+    if (FILTERS.indexOf(key) < 0 || filters[key] === e.target.value) return;
+    filters[key] = e.target.value;
+    page = 0;
+    drawList();
+  }
+
+  function onSave(e) {
+    e.preventDefault();
+    var state = store.state, id = e.target.getAttribute('data-item-id'), item = model.itemById(state, id);
+    if (!item) return;
+    if (!value.save(state, item, readForm(e.target))) {
+      util.toast('请填写一项成果内容或选择证据');
+      return;
+    }
+    delete drafts[id];
+    store.save();
+    drawList();
+    drawEditor(true);
+    util.toast('价值档案已保存');
+  }
+
+  function onClick(e) {
+    var button = e.target.closest('[data-value-act]');
+    if (!button) return;
+    var state = store.state, item = model.itemById(state, currentId);
+    switch (button.getAttribute('data-value-act')) {
+      case 'edit': currentId = button.getAttribute('data-id'); drawEditor(true); break;
+      case 'close': currentId = ''; drawEditor(); root.querySelector('#value-q').focus(); break;
+      case 'details': if (item) VD.app.openItem(item.id); break;
+      case 'prev':
+      case 'next':
+        page += button.getAttribute('data-value-act') === 'prev' ? -1 : 1;
+        drawList();
+        root.querySelector('#value-results-title').focus();
+        break;
+      case 'copy':
+        if (item) util.copyText(value.text(state, item), function (ok) { util.toast(ok ? '已复制档案' : '复制失败，可使用导出'); });
+        break;
+      case 'remove':
+        if (!item || !global.confirm('删除这份价值档案？原事项、进展和来源仍保留。')) break;
+        delete item.achievement;
+        delete drafts[item.id];
+        store.save();
+        drawList();
+        drawEditor(true);
+        util.toast('价值档案已删除');
+        break;
+      case 'download':
+        var index = value.index(state);
+        var docs = rows(state, index).filter(function (row) { return row.record; }).map(function (row) {
+          return value.text(state, row.item, index);
+        });
+        if (docs.length) util.download('价值档案-' + util.nowKey() + '.txt', docs.join('\r\n\r\n──────────\r\n\r\n').replace(/\r?\n/g, '\r\n'));
+        break;
     }
   }
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -5010,7 +5753,7 @@ textarea.draft-text { height: 440px; }
 
   var pending = null;    /* { rows: [建议结果 + cand + meta] }，确认前只放在内存里 */
   var lastResult = null;
-  var backup = null, fileErrors = [];
+  var backup = null, fileErrors = [], filesLoading = 0;
   var batch = 0;    /* 清空或换台账后，忽略仍在读取的旧文件 */
 
   function sel(b) { return b ? ' selected' : ''; }
@@ -5023,9 +5766,13 @@ textarea.draft-text { height: 440px; }
     lastResult = null;
     backup = null;
     fileErrors = [];
+    filesLoading = 0;
   };
 
-  v.render = function (el) {
+  v.canRefreshForAutomation = function () { return !pending && !backup && !filesLoading; };
+
+  v.render = function (el, params) {
+    if (params && params.workflowFile) addWorkflowFile(params.workflowFile);
     var html = fileErrors.length ? '<ul class="hint-line imp-file-errors" role="status">' + fileErrors.map(function (error) {
       return '<li>' + util.esc(error) + '</li>';
     }).join('') + '</ul>' : '';
@@ -5242,6 +5989,26 @@ textarea.draft-text { height: 440px; }
     return rows.length;
   }
 
+  function addWorkflowFile(file) {
+    if (backup || filesLoading) {
+      util.toast('请先处理当前文件，再打开待确认文件。');
+      return;
+    }
+    var parsed = importer.parse(file.text, file.name, file.lastModified);
+    if (parsed.ok && pending && pending.rows.some(function (row) { return row.meta.fingerprint === parsed.meta.fingerprint; })) {
+      util.toast('这份文件已在当前待确认列表里。');
+      return;
+    }
+    lastResult = null;
+    if (!parsed.ok || !parsed.candidates.length) {
+      fileErrors = [file.name + ' · ' + (parsed.error || '文件里没有可识别的事项')];
+      return;
+    }
+    fileErrors = parsed.skipped ? [file.name + ' · 已略过 ' + parsed.skipped + ' 条无法识别的记录'] : [];
+    var count = addParsed(parsed, model.prepareMatching(store.state));
+    if (count) util.toast('已读取目录文件，请核对 ' + count + ' 条事项。');
+  }
+
   function handleFiles(fileList) {
     var files = Array.prototype.slice.call(fileList || []);
     if (!files.length) return;
@@ -5249,6 +6016,7 @@ textarea.draft-text { height: 440px; }
     fileErrors = [];
     lastResult = null;
     var token = batch;
+    filesLoading++;
     Promise.all(files.map(function (f) {
       return util.readText(f).then(function (text) {
         var parsed = importer.parse(text, f.name, f.lastModified);
@@ -5279,6 +6047,8 @@ textarea.draft-text { height: 440px; }
       if (n) util.toast('已识别 ' + n + ' 条，请确认后导入');
     }).catch(function (e) {
       util.toast(e && e.message ? e.message : '读取文件失败');
+    }).finally(function () {
+      if (token === batch) filesLoading--;
     });
   }
 
@@ -5505,6 +6275,258 @@ textarea.draft-text { height: 440px; }
 
   function repaint() {
     document.getElementById('imp-review').innerHTML = reviewContent();
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/* 任务与自动导入。目录由本地服务管理，页面只提交任务和显示处理结果。 */
+(function (global) {
+  'use strict';
+  var VD = global.VD, util = VD.util, sync = VD.sync;
+  var view = (VD.views = VD.views || {}).workflow = {};
+  var endpoint = '/api/workflow';
+  var root, dates, data, loading, action, timer, generation = 0;
+  var feedback, problem;
+  var taskStatuses = { pending: '待执行', completed: '已完成' };
+  var fileStatuses = { pending: '等待扫描', imported: '已导入', review: '待确认', failed: '导入失败' };
+  var statusColors = { imported: 'imp-clear', completed: 'imp-clear', review: 'imp-review', failed: 'imp-conflict' };
+  var folderLabels = { tasks: '待处理任务', inbox: '导入收件箱', review: '待确认文件', completedTasks: '已完成任务',
+    imported: '已导入文件', failed: '失败文件' };
+
+  view.reset = function () {
+    clearTimeout(timer);
+    var lastWeek = util.weekRange(util.weekKey(util.addDays(util.today(), -7)));
+    dates = { from: util.toDateKey(lastWeek.start), to: util.toDateKey(lastWeek.end) };
+    generation++;
+    root = data = loading = action = timer = null;
+    feedback = problem = '';
+  };
+  view.reset();
+
+  function active() { return root && root.isConnected && VD.app.current === 'workflow'; }
+
+  function request(method, route, body) {
+    var controller = new AbortController();
+    var timeout = setTimeout(function () { controller.abort(); }, 8000);
+    var options = { method: method, signal: controller.signal, cache: 'no-store' };
+    if (body !== undefined) {
+      options.headers = { 'Content-Type': 'application/json; charset=utf-8' };
+      options.body = JSON.stringify(body);
+    }
+    return global.fetch(endpoint + route, options).then(function (response) {
+      return response.json().catch(function () { return null; }).then(function (payload) {
+        if (response.ok && payload) return payload;
+        var error = new Error(payload && payload.error || '本地服务没有返回可用的结果');
+        error.status = response.status;
+        throw error;
+      });
+    }).catch(function (error) {
+      if (error.status) throw error;
+      throw new Error('无法连接本地服务，请确认工作台仍在运行。');
+    }).finally(function () { clearTimeout(timeout); });
+  }
+
+  view.render = function (el) {
+    clearTimeout(timer);
+    if (sync.mode !== 'server') {
+      root = null;
+      el.innerHTML = '<section class="card workflow-view"><h1>任务与自动导入</h1>'
+        + '<p>请用「启动工作台.bat」或「数字化工作台.exe」打开此页。单文件版可在「导入」中手工选择文件。</p>'
+        + '<button type="button" class="btn" data-workflow-manual>去手工导入</button></section>';
+      el.querySelector('[data-workflow-manual]').onclick = function () { VD.app.navigate('importer'); };
+      return;
+    }
+    el.innerHTML = '<div class="view workflow-view"><header class="card workflow-head">'
+      + '<div><h1>任务与自动导入</h1><p class="muted">生成整理任务，将返回的 JSON 放入导入收件箱，由本地服务处理。</p></div>'
+      + '<button type="button" class="btn" id="workflow-scan" data-workflow-action="scan">立即扫描</button></header>'
+      + '<p id="workflow-status" role="status" aria-live="polite" class="workflow-status muted"></p>'
+      + '<div class="grid workflow-setup"><section class="card" aria-labelledby="workflow-task-title">'
+      + '<h2 id="workflow-task-title">生成任务文件</h2><p class="muted">任务包含所选日期、在办事项清单、方向关键词和输出路径。</p>'
+      + '<form id="workflow-form" class="workflow-form">'
+      + dateField('from', '开始日期') + dateField('to', '结束日期')
+      + '<button class="btn btn-primary" id="workflow-create" type="submit">生成任务</button></form></section>'
+      + '<section class="card" aria-labelledby="workflow-folder-title"><h2 id="workflow-folder-title">工作目录</h2>'
+      + '<div id="workflow-folders" class="workflow-folders"></div></section></div>'
+      + '<div class="grid workflow-results"><section class="card" aria-labelledby="workflow-tasks-title">'
+      + '<h2 id="workflow-tasks-title">最近任务</h2><div id="workflow-tasks"></div></section>'
+      + '<section class="card" aria-labelledby="workflow-files-title">'
+      + '<h2 id="workflow-files-title">目录处理结果</h2><div id="workflow-files"></div></section></div></div>';
+    root = el.firstChild;
+    root.addEventListener('click', onClick);
+    root.addEventListener('input', onInput);
+    root.addEventListener('change', onInput);
+    root.addEventListener('submit', onSubmit);
+    draw();
+    if (!action) refresh();
+  };
+
+  function dateField(key, title) {
+    return '<div class="field"><label for="workflow-' + key + '">' + title + '</label>'
+      + '<input class="input" type="date" required id="workflow-' + key + '" value="' + util.esc(dates[key]) + '"></div>';
+  }
+
+  function sameHTML(el, html) {
+    if (el.workflowHTML !== html) {
+      el.innerHTML = html;
+      el.workflowHTML = html;
+    }
+  }
+
+  function draw() {
+    if (!active()) return;
+    var status = root.querySelector('#workflow-status');
+    var text = problem || feedback || (data ? '' : '正在读取本地工作目录…');
+    status.textContent = text;
+    status.classList.toggle('bad', !!problem);
+    root.querySelector('#workflow-create').disabled = !data || !!action;
+    var scan = root.querySelector('#workflow-scan');
+    scan.disabled = !!action || (!data && !problem);
+    scan.textContent = data ? '立即扫描' : '重新连接';
+
+    var paths = data && data.paths || {};
+    sameHTML(root.querySelector('#workflow-folders'), Object.keys(folderLabels).filter(function (key) { return paths[key]; }).map(function (key) {
+        return '<div class="workflow-folder"><div><strong>' + folderLabels[key] + '</strong><p class="small muted">'
+          + util.esc(paths[key]) + '</p></div><button class="btn btn-sm" type="button" data-workflow-open="'
+          + key + '">打开目录</button></div>';
+      }).join('') || '<p class="muted small">连接本地服务后显示。</p>');
+    sameHTML(root.querySelector('#workflow-tasks'), rowsHTML(data && data.tasks, taskRow, '还没有任务。'));
+    var files = data && data.files;
+    sameHTML(root.querySelector('#workflow-files'), rowsHTML(files, fileRow, '收件箱暂无处理记录。')
+      + (Array.isArray(files) && files.some(function (file) { return file.status === 'review'; })
+        ? '<p class="small muted workflow-empty">手工处理后，可从待确认目录移走原文件。</p>' : ''));
+    Array.from(root.querySelectorAll('[data-workflow-open], [data-workflow-review]')).forEach(function (button) {
+      button.disabled = !!action;
+    });
+  }
+
+  function rowsHTML(rows, rowHTML, empty) {
+    if (!data) return '';
+    return Array.isArray(rows) && rows.length ? '<ul class="workflow-list">' + rows.map(rowHTML).join('') + '</ul>'
+      : '<p class="muted small workflow-empty">' + empty + '</p>';
+  }
+
+  function badge(status, labels) {
+    return '<span class="tag ' + (statusColors[status] || '') + '">' + (labels[status] || '状态未知') + '</span>';
+  }
+
+  function timeLabel(value) { return String(value || '').replace('T', ' ').slice(0, 19); }
+
+  function taskRow(task) {
+    var name = task.fileName || task.id;
+    return '<li><div class="workflow-row-head"><strong>' + util.esc(name) + '</strong>' + badge(task.status, taskStatuses) + '</div>'
+      + '<p class="muted small">' + util.esc(task.from) + ' 至 ' + util.esc(task.to) + '</p>'
+      + (task.createdAt ? '<p class="muted small">生成于 ' + util.esc(timeLabel(task.createdAt)) + '</p>' : '')
+      + (task.output ? '<p class="muted small">结果保存到 ' + util.esc(task.output) + '</p>' : '') + '</li>';
+  }
+
+  function fileRow(file) {
+    var review = file.status === 'review';
+    var details = [timeLabel(file.handledAt || file.modifiedAt), file.taskId].filter(Boolean).join(' · ');
+    return '<li><div class="workflow-row-head"><strong>' + util.esc(file.name) + '</strong>' + badge(file.status, fileStatuses) + '</div>'
+      + (details ? '<p class="muted small">' + util.esc(details) + '</p>' : '')
+      + (file.message ? '<p class="muted small">' + util.esc(file.message) + '</p>' : '')
+      + (review ? '<button type="button" class="btn btn-sm" data-workflow-review="'
+        + util.esc(file.storedName || file.name) + '">核对并导入</button>' : '') + '</li>';
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    if (active() && !action && data) timer = setTimeout(refresh, 5000);
+  }
+
+  function refresh() {
+    clearTimeout(timer);
+    if (!active()) return Promise.resolve();
+    if (loading) return loading;
+    var current = generation;
+    loading = request('GET', '').then(function (result) {
+      if (current !== generation) return;
+      data = result;
+      if (!action) problem = '';
+    }).catch(function (error) {
+      if (current !== generation) return;
+      problem = error.status === 404 ? '请重新启动 2.0 版工作台，以启用目录导入。' : error.message;
+    }).finally(function () {
+      if (current !== generation) return;
+      loading = null;
+      draw();
+      schedule();
+    });
+    return loading;
+  }
+
+  function run(message, work) {
+    if (action) return;
+    clearTimeout(timer);
+    var current = generation;
+    action = message;
+    feedback = message;
+    problem = '';
+    draw();
+    (loading || Promise.resolve()).then(function () {
+      if (current === generation) return work(current);
+    }).catch(function (error) {
+      if (current === generation) problem = error.message;
+    }).finally(function () {
+      if (current !== generation) return;
+      if (feedback === message) feedback = '';
+      action = null;
+      draw();
+      schedule();
+    });
+  }
+
+  function onInput(e) {
+    if (e.target.id === 'workflow-from') dates.from = e.target.value;
+    if (e.target.id === 'workflow-to') dates.to = e.target.value;
+  }
+
+  function onSubmit(e) {
+    e.preventDefault();
+    if (action || !data) return;
+    var from = root.querySelector('#workflow-from').value, to = root.querySelector('#workflow-to').value;
+    if (!util.parseDate(from) || !util.parseDate(to) || from > to) {
+      problem = '请选择有效的日期范围，结束日期不能早于开始日期。';
+      draw();
+      return;
+    }
+    run('正在生成任务…', function (current) {
+      return new Promise(function (resolve) { sync.whenSaved(resolve); }).then(function (ready) {
+        if (current !== generation) return null;
+        if (!ready) throw new Error('请先等台账保存成功，或处理数据冲突后再生成任务。');
+        return request('POST', '/tasks', { from: from, to: to, rev: sync.rev });
+      }).then(function (task) {
+        if (current !== generation || !task) return;
+        feedback = '已生成任务 ' + (task.fileName || task.id || '') + '。';
+        return refresh();
+      });
+    });
+  }
+
+  function onClick(e) {
+    var button = e.target.closest('button');
+    if (!button || action) return;
+    var folder = button.getAttribute('data-workflow-open');
+    var file = button.getAttribute('data-workflow-review');
+    if (folder) run('正在打开目录…', function () { return request('POST', '/open', { folder: folder }); });
+    if (file) run('正在读取待确认文件…', function (current) {
+      return request('GET', '/file?name=' + encodeURIComponent(file)).then(function (result) {
+        return new Promise(function (resolve) { sync.pullAutomation(resolve); }).then(function () {
+          if (current === generation && active()) VD.app.navigate('importer', { workflowFile: result });
+        });
+      });
+    });
+    if (button.id !== 'workflow-scan') return;
+    if (!data) { problem = ''; draw(); refresh(); return; }
+    run('正在扫描目录…', function (current) {
+      return request('POST', '/scan', {}).then(function (result) {
+        if (current !== generation) return;
+        data = result;
+        feedback = '目录扫描完成。';
+        if (sync.pullAutomation) sync.pullAutomation();
+      });
+    });
   }
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -6211,6 +7233,7 @@ textarea.draft-text { height: 440px; }
     el.innerHTML = '<div class="view">' + html() + '</div>';
     bind(el.firstChild);
   };
+  v.canRefreshForAutomation = function () { return !adding && !removing && !editingData; };
 
   /* 只重画设置页，不回到页面顶部。展开表单、增删行之后用它 */
   function repaint() {
@@ -6238,7 +7261,7 @@ textarea.draft-text { height: 440px; }
   /* ---------- 口径 ---------- */
   function rulesHTML(s) {
     var names = model.categoryNames(s);
-    return '<div class="card"><div class="card-head"><h3>口径</h3></div>'
+    return '<div class="card" id="s-rules"><div class="card-head"><h3>口径</h3></div>'
       + '<div class="form-row" style="align-items:flex-end">'
       + '<div class="field" style="flex:none;max-width:220px"><label>高价值占比目标（%）</label>'
       + '<input class="input" id="s-target" type="number" min="0" max="100" value="' + s.targetShare + '"></div>'
@@ -6285,7 +7308,7 @@ textarea.draft-text { height: 440px; }
         + '<td style="text-align:center"><input type="checkbox" id="new-cat-support" title="战略方向里属于这个类别的事项，默认算支撑保障"></td>'
         + '<td style="white-space:nowrap"><button class="btn btn-sm btn-primary" data-act="add-cat">添加</button></td></tr>'
       : '';
-    return '<div class="card"><div class="card-head"><h3>类别</h3>'
+    return '<div class="card" id="s-categories"><div class="card-head"><h3>类别</h3>'
       + '<button class="btn btn-sm' + (adding === 'cat' ? '' : ' btn-primary') + '" data-act="new-cat">' + (adding === 'cat' ? '取消添加' : '添加类别') + '</button></div>'
       + '<table class="dir-table edit-table"><thead><tr><th>名称</th><th>关键词（逗号分隔）</th><th>直接对应的记录类型</th>'
       + '<th title="战略方向里属于这个类别的事项，导入时默认标为支撑保障">默认算支撑保障</th><th>操作</th></tr></thead><tbody>'
@@ -6344,25 +7367,38 @@ textarea.draft-text { height: 440px; }
 
   /* ---------- 提示词 ---------- */
   function promptHTML() {
-    if (!promptRange) promptRange = { from: util.toDateKey(util.weekStart(util.weekKey())), to: util.nowKey() };
+    if (!promptRange) {
+      promptRange = { from: util.toDateKey(util.weekStart(util.weekKey())), fromTime: '00:00',
+        to: util.nowKey(), toTime: '23:59' };
+    }
     return '<div class="card"><div class="card-head"><h3>给爱工作的提示词</h3></div>'
-      + '<div class="form-row">'
+      + '<p class="muted small">选择日期和时间，复制时会带上当前方向、类别和在办事项。</p>'
+      + '<div class="prompt-period">'
       + '<div class="field"><label for="s-prompt-from">开始日期</label><input class="input" id="s-prompt-from" type="date" value="' + util.esc(promptRange.from) + '"></div>'
+      + '<div class="field"><label for="s-prompt-from-time">开始时间</label><input class="input" id="s-prompt-from-time" type="time" value="' + util.esc(promptRange.fromTime) + '"></div>'
       + '<div class="field"><label for="s-prompt-to">结束日期</label><input class="input" id="s-prompt-to" type="date" value="' + util.esc(promptRange.to) + '"></div>'
-      + '</div><div class="btn-row"><button class="btn btn-primary" data-act="copy-prompt">复制提示词和在办事项</button>'
+      + '<div class="field"><label for="s-prompt-to-time">结束时间</label><input class="input" id="s-prompt-to-time" type="time" value="' + util.esc(promptRange.toTime) + '"></div>'
+      + '</div><div class="btn-row"><button class="btn btn-primary" data-act="copy-prompt">复制提示词</button>'
+      + '<button class="btn" data-act="regenerate-prompt">重新生成提示词</button>'
       + '<button class="btn" data-act="save-prompt">保存成 .md 文件</button></div>'
       + '<textarea class="input code" id="s-prompt" aria-label="爱工作提示词预览" readonly>' + util.esc(promptText()) + '</textarea></div>';
   }
 
   function promptText() {
     var from = util.parseDate(promptRange.from), to = util.parseDate(promptRange.to);
-    if (!from || !to || from > to) return '';
+    var clock = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+    if (!from || !to || from > to || !clock.test(promptRange.fromTime) || !clock.test(promptRange.toTime)
+        || (from.getTime() === to.getTime() && promptRange.fromTime > promptRange.toTime)) return '';
     return VD.prompt.summaryTemplate(store.state, promptRange);
   }
 
   function updatePrompt() {
     var box = document.getElementById('s-prompt');
-    if (box) box.value = promptText();
+    promptRange = { from: val('s-prompt-from'), fromTime: val('s-prompt-from-time'),
+      to: val('s-prompt-to'), toTime: val('s-prompt-to-time') };
+    var text = promptText();
+    if (box.value !== text) box.value = text;
+    return text;
   }
 
   /* ---------- 数据 ---------- */
@@ -6459,17 +7495,19 @@ textarea.draft-text { height: 440px; }
     root.addEventListener('change', function (e) { onChange(e.target); });
   }
 
-  /* 边输入边保存的只有不影响其他数据的三项：类别关键词、类别对应类型、方向名称、方向关键词 */
+  function isPromptRangeInput(node) { return /^s-prompt-(from|to)(-time)?$/.test(node.id); }
+
+  /* 这些字段边输入边保存。类别改名涉及事项迁移，在 change 时处理。 */
   function onInput(node) {
     var state = store.state, ck = node.getAttribute('data-ck'), dk = node.getAttribute('data-dk'), patch;
-    if (node.id === 's-prompt-from' || node.id === 's-prompt-to') {
-      promptRange[node.id === 's-prompt-from' ? 'from' : 'to'] = node.value;
+    if (isPromptRangeInput(node)) {
       updatePrompt();
     } else if (ck === 'keywords' || ck === 'types') {
       patch = {};
       patch[ck] = node.value;
       model.updateCategory(state, node.getAttribute('data-name'), patch);
       store.save();
+      updatePrompt();
     } else if (dk === 'keywords') {
       model.updateDirection(state, node.getAttribute('data-id'), { keywords: node.value });
       store.save();
@@ -6486,6 +7524,7 @@ textarea.draft-text { height: 440px; }
   function onChange(node) {
     var state = store.state, s = state.settings, r;
     var ck = node.getAttribute('data-ck'), dk = node.getAttribute('data-dk'), k = node.getAttribute('data-k');
+    if (isPromptRangeInput(node)) { updatePrompt(); return; }
     if (node.id === 's-target') {
       var n = parseInt(node.value, 10);
       if (isNaN(n)) return;
@@ -6497,6 +7536,7 @@ textarea.draft-text { height: 440px; }
     if (k === 'defaultCategoryStrategic' || k === 'defaultCategoryOther') {
       s[k] = node.value;
       store.save();
+      updatePrompt();
       return;
     }
     if (ck === 'name') {
@@ -6507,12 +7547,17 @@ textarea.draft-text { height: 440px; }
       if (!r.ok) { util.toast(r.error); node.value = oldName; return; }
       store.save();
       util.toast(r.moved ? '已改名，' + r.moved + ' 件事同步更新' : '已改名');
-      repaint();
+      if (removing && removing.kind === 'cat' && removing.key === oldName) removing.key = node.value.trim();
+      /* 类别名失焦时可能正在点复制，保留提示词区域和它的按钮。 */
+      document.getElementById('s-rules').outerHTML = rulesHTML(s);
+      document.getElementById('s-categories').outerHTML = catCardHTML(s);
+      updatePrompt();
       return;
     }
     if (ck === 'support') {
       model.updateCategory(state, node.getAttribute('data-name'), { support: node.checked });
       store.save();
+      updatePrompt();
       return;
     }
     if (dk === 'name') {
@@ -6629,11 +7674,15 @@ textarea.draft-text { height: 440px; }
       replaceFromJSON(val('s-data'), false);
       return;
     }
-    if (act === 'copy-prompt' || act === 'save-prompt') {
-      var prompt = promptText();
-      if (!prompt) { util.toast('请选择有效的开始和结束日期'); return; }
+    if (act === 'copy-prompt' || act === 'save-prompt' || act === 'regenerate-prompt') {
+      var prompt = updatePrompt();
+      if (!prompt) { util.toast('请填写开始和结束日期及时间，结束不能早于开始'); return; }
       if (act === 'copy-prompt') copy(prompt, '已复制提示词和在办事项');
-      else util.download('爱工作提示词_' + promptRange.from + '_' + promptRange.to + '.md', prompt, 'text/markdown');
+      else if (act === 'save-prompt') util.download('爱工作提示词_' + promptRange.from + '_' + promptRange.to + '.md', prompt, 'text/markdown');
+      else {
+        if (VD.sync) VD.sync.pullAutomation();
+        util.toast('已重新生成提示词');
+      }
       return;
     }
     if (act === 'export') { util.download('工作台备份_' + util.nowKey() + '.json', store.exportJSON(), 'application/json'); return; }
@@ -6681,13 +7730,15 @@ textarea.draft-text { height: 440px; }
   var TABS = [
     { id: 'dashboard', label: '方向看板' },
     { id: 'stats', label: '月度统计' },
+    { id: 'value', label: '价值档案' },
     { id: 'importer', label: '导入' },
+    { id: 'workflow', label: '任务与自动导入' },
     { id: 'ledger', label: '事项台账' },
     { id: 'review', label: '周复盘' },
     { id: 'settings', label: '设置' }
   ];
   var app = (VD.app = { week: util.weekKey(), current: 'dashboard', params: null });
-  var drawerId = null;
+  var drawerId = null, drawerBaseline = null;
 
   app.start = function () {
     /* 数据在文件里时要先向本地数据服务加载，所以先放一句提示，加载完再画页面 */
@@ -6736,8 +7787,10 @@ textarea.draft-text { height: 440px; }
 
   function renderTopbar() {
     var h = '<div class="brand"><span class="brand-mark"></span><span class="brand-name">数字化工作台</span></div>'
-      + '<nav class="tabs">' + TABS.map(function (t) {
-        return '<button class="tab' + (t.id === app.current ? ' active' : '') + '" data-tab="' + t.id + '">' + t.label + '</button>';
+      + '<nav class="tabs" aria-label="工作台页面">' + TABS.map(function (t) {
+        var selected = t.id === app.current;
+        return '<button class="tab' + (selected ? ' active' : '') + '" data-tab="' + t.id + '"'
+          + (selected ? ' aria-current="page"' : '') + '>' + t.label + '</button>';
       }).join('') + '</nav>'
       + '<div class="top-right"><div class="weeknav" id="weeknav"></div>'
       + (store.state.demo ? '<span class="pill-demo" title="当前是演示数据，在设置里可以清空">演示数据</span>' : '')
@@ -6762,6 +7815,19 @@ textarea.draft-text { height: 440px; }
 
   app.refresh = function () { renderTopbar(); show(); };
 
+  app.canRefreshForAutomation = function () {
+    var drawer = document.getElementById('drawer-root'), active = document.activeElement;
+    var view = VD.views[app.current];
+    return drawer && !drawer.firstChild
+      && !(active && (active.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName)))
+      && (!view.canRefreshForAutomation || view.canRefreshForAutomation());
+  };
+
+  app.refreshAutomation = function () {
+    renderTopbar();
+    if (app.current !== 'workflow') VD.views[app.current].render(document.getElementById('view'));
+  };
+
   app.setWeek = function (week) {
     if (week === app.week) return;
     var start = util.weekStart(week);
@@ -6785,6 +7851,7 @@ textarea.draft-text { height: 440px; }
 
   app.closeDrawer = function () {
     drawerId = null;
+    drawerBaseline = null;
     var drawer = document.getElementById('drawer-root');
     if (drawer) drawer.innerHTML = '';
   };
@@ -6848,6 +7915,7 @@ textarea.draft-text { height: 440px; }
     }
     h += '</div>';
     if (!isNew) {
+      h += '<div class="section-title">价值档案</div><button class="btn" data-act="open-value">查看或编辑档案</button>';
       h += originHTML(model.itemOrigin(state, it, sources, itemLogs), it);
       h += '<div class="section-title">进展记录（' + logs.length + '）</div>';
       h += logs.length
@@ -6862,7 +7930,7 @@ textarea.draft-text { height: 440px; }
       if (srcNames.length) h += '<div class="section-title">来源文件</div><p class="muted small">' + util.esc(srcNames.join('、')) + '</p>';
       if (others.length) {
         h += '<div class="section-title">合并</div>'
-          + '<p class="muted small">如果这件事和另一件事重复了，可以合并过去。进展记录和沟通量都会带过去，本事项随后删除。</p>'
+          + '<p class="muted small">如果这件事和另一件事重复了，可以合并过去。进展、沟通记录、来源和价值档案会转到目标事项，本事项随后删除。</p>'
           + '<div class="log-add"><select class="input" id="d-merge">'
           + others.map(function (x) { return '<option value="' + x.id + '">' + util.esc(x.id + ' · ' + x.title) + '</option>'; }).join('')
           + '</select><button class="btn" data-act="merge">合并过去</button></div>';
@@ -6870,6 +7938,7 @@ textarea.draft-text { height: 440px; }
     }
     h += '</div>';
     document.getElementById('drawer-root').innerHTML = h;
+    if (!draft) drawerBaseline = readForm();
   }
 
   function originHTML(origin, item) {
@@ -6961,8 +8030,15 @@ textarea.draft-text { height: 440px; }
     if (act === 'toggle-done') {
       var closing = model.isOpen(item);
       saveItem(closing ? '已完成' : '进行中', closing ? '已保存并标记完成' : '已保存并恢复进行中');
+    } else if (act === 'open-value') {
+      var form = readForm();
+      var hasDraft = drawerBaseline && Object.keys(form).some(function (key) { return form[key] !== drawerBaseline[key]; })
+        || document.getElementById('d-log').value.trim();
+      if (hasDraft && !global.confirm('详情中有未保存的内容。离开并打开价值档案？')) return;
+      app.closeDrawer();
+      app.navigate('value', { itemId: item.id });
     } else if (act === 'delete') {
-      if (!global.confirm('删除「' + item.title + '」？它的进展记录会一起删除，无法恢复。')) return;
+      if (!global.confirm('删除「' + item.title + '」？它的进展记录和价值档案会一起删除。')) return;
       model.deleteItem(state, item.id);
       store.save();
       app.closeDrawer();

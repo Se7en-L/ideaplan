@@ -7,7 +7,7 @@
 
   var pending = null;    /* { rows: [建议结果 + cand + meta] }，确认前只放在内存里 */
   var lastResult = null;
-  var backup = null, fileErrors = [];
+  var backup = null, fileErrors = [], filesLoading = 0;
   var batch = 0;    /* 清空或换台账后，忽略仍在读取的旧文件 */
 
   function sel(b) { return b ? ' selected' : ''; }
@@ -20,9 +20,13 @@
     lastResult = null;
     backup = null;
     fileErrors = [];
+    filesLoading = 0;
   };
 
-  v.render = function (el) {
+  v.canRefreshForAutomation = function () { return !pending && !backup && !filesLoading; };
+
+  v.render = function (el, params) {
+    if (params && params.workflowFile) addWorkflowFile(params.workflowFile);
     var html = fileErrors.length ? '<ul class="hint-line imp-file-errors" role="status">' + fileErrors.map(function (error) {
       return '<li>' + util.esc(error) + '</li>';
     }).join('') + '</ul>' : '';
@@ -239,6 +243,26 @@
     return rows.length;
   }
 
+  function addWorkflowFile(file) {
+    if (backup || filesLoading) {
+      util.toast('请先处理当前文件，再打开待确认文件。');
+      return;
+    }
+    var parsed = importer.parse(file.text, file.name, file.lastModified);
+    if (parsed.ok && pending && pending.rows.some(function (row) { return row.meta.fingerprint === parsed.meta.fingerprint; })) {
+      util.toast('这份文件已在当前待确认列表里。');
+      return;
+    }
+    lastResult = null;
+    if (!parsed.ok || !parsed.candidates.length) {
+      fileErrors = [file.name + ' · ' + (parsed.error || '文件里没有可识别的事项')];
+      return;
+    }
+    fileErrors = parsed.skipped ? [file.name + ' · 已略过 ' + parsed.skipped + ' 条无法识别的记录'] : [];
+    var count = addParsed(parsed, model.prepareMatching(store.state));
+    if (count) util.toast('已读取目录文件，请核对 ' + count + ' 条事项。');
+  }
+
   function handleFiles(fileList) {
     var files = Array.prototype.slice.call(fileList || []);
     if (!files.length) return;
@@ -246,6 +270,7 @@
     fileErrors = [];
     lastResult = null;
     var token = batch;
+    filesLoading++;
     Promise.all(files.map(function (f) {
       return util.readText(f).then(function (text) {
         var parsed = importer.parse(text, f.name, f.lastModified);
@@ -276,6 +301,8 @@
       if (n) util.toast('已识别 ' + n + ' 条，请确认后导入');
     }).catch(function (e) {
       util.toast(e && e.message ? e.message : '读取文件失败');
+    }).finally(function () {
+      if (token === batch) filesLoading--;
     });
   }
 

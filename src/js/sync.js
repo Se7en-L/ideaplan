@@ -10,8 +10,9 @@
   var APP = 'vd-workbench';
   var DEFAULT_PORT = 18765;             // 老方式页面只探测这个默认端口
   var DEBOUNCE = 400, RETRY = 5000;
+  var AUTOMATION_POLL = 4000;
   var timer = null, retryTimer = null, inFlight = false, popOpen = false, bound = false;
-  var snapshotJob = null;
+  var snapshotJob = null, automationTimer = null, automationPulling = false, automationConflict = false;
 
   var sync = (VD.sync = {
     mode: 'local',      // local：数据在浏览器里；server：数据在本地数据服务的文件里
@@ -60,9 +61,9 @@
   function writeInfo() {
     if (sync.mode !== 'server') return;
     try {
-      if (global.localStorage) global.localStorage.setItem(INFO_KEY, JSON.stringify({
-        rev: sync.rev, dirty: sync.dirty, conflict: sync.status === 'conflict'
-      }));
+      var info = { rev: sync.rev, dirty: sync.dirty, conflict: sync.status === 'conflict' };
+      if (info.conflict && automationConflict) info.automationConflict = true;
+      if (global.localStorage) global.localStorage.setItem(INFO_KEY, JSON.stringify(info));
     } catch (e) { /* 浏览器不允许存时只是少了断线缓冲 */ }
   }
 
@@ -115,6 +116,7 @@
         sync.rev = info.rev;
         sync.dirty = true;
         sync.status = 'conflict';
+        automationConflict = !!info.automationConflict;
         adoptQuiet(local);
         writeInfo();
       } else if (data.state) {
@@ -125,6 +127,9 @@
       }
       render();
       done();
+      if (sync.info && sync.info.workflow && typeof document !== 'undefined' && !automationTimer) {
+        automationTimer = setInterval(function () { if (!document.hidden) sync.pullAutomation(); }, AUTOMATION_POLL);
+      }
     });
   }
 
@@ -136,6 +141,7 @@
     if (info && info.conflict && local) {
       sync.dirty = true;
       sync.status = 'conflict';
+      automationConflict = !!info.automationConflict;
       adoptQuiet(local);
     } else {
       sync.status = 'offline';
@@ -200,6 +206,7 @@
       inFlight = false;
       if (status === 200 && data && data.rev) {
         sync.rev = data.rev;
+        automationConflict = false;
         sync.savedAt = data.savedAt || sync.savedAt;
         if (sync.seq === sent) sync.dirty = false;   // 发出请求之后又改过的话，dirty 保持为 true，马上再写一次
         setStatus('idle');
@@ -209,6 +216,7 @@
         if (sync.dirty) schedule(0);
         advanceSnapshot();
       } else if (status === 409) {
+        automationConflict = !!(data && data.automation);
         setStatus('conflict');
         stopSnapshot('先处理数据冲突，再留快照');
       } else {
@@ -219,6 +227,43 @@
     }, blocking);
   }
   sync.flushNow = flush;
+
+  sync.whenSaved = function (done) {
+    var deadline = Date.now() + 9000;
+    function check() {
+      if (sync.mode !== 'server' || sync.status === 'conflict' || sync.status === 'damaged' || sync.status === 'offline') return done(false);
+      if (!sync.dirty && !inFlight) return done(sync.status === 'idle');
+      if (Date.now() >= deadline) return done(false);
+      if (!inFlight) flush();
+      setTimeout(check, 100);
+    }
+    check();
+  };
+
+  function canPullAutomation() {
+    return sync.mode === 'server' && sync.info && sync.info.workflow && sync.rev && sync.status === 'idle'
+      && !sync.dirty && !inFlight && !snapshotJob
+      && (!VD.app || !VD.app.canRefreshForAutomation || VD.app.canRefreshForAutomation());
+  }
+
+  sync.pullAutomation = function (done) {
+    done = done || function () {};
+    if (automationPulling || !canPullAutomation()) return done(false);
+    var before = sync.rev;
+    automationPulling = true;
+    request('GET', '/api/workflow/updates?rev=' + encodeURIComponent(before), undefined, function (status, data) {
+      automationPulling = false;
+      if (status !== 200 || !data || !data.state || !data.rev || data.rev === before
+          || sync.rev !== before || !canPullAutomation()) return done(false);
+      sync.rev = data.rev;
+      sync.savedAt = data.modifiedAt || sync.savedAt;
+      adoptQuiet(data.state);
+      writeInfo();
+      if (VD.app && VD.app.refreshAutomation) VD.app.refreshAutomation();
+      else render();
+      done(true);
+    });
+  };
 
   function stopSnapshot(message) {
     if (!snapshotJob) return;
@@ -287,6 +332,7 @@
         sync.rev = data.rev;
         sync.dirty = false;
         sync.resumed = false;
+        automationConflict = false;
         if (data.modifiedAt) sync.savedAt = data.modifiedAt;
         sync.status = data.damaged ? 'damaged' : 'idle';
         adoptQuiet(data.state, data.damaged);
@@ -387,7 +433,8 @@
     }
     if (sync.status === 'conflict') {
       return banner('bad', '数据文件在别处被更新过',
-        '可能是另一个窗口保存过，或者 workbench.json 被手工改了。为了不覆盖，这个页面之后的改动还没有写入文件。',
+        automationConflict ? '后台已写入自动导入结果，当前页面也有待保存的改动。先把本页面另存为备份，再选择如何处理。'
+          : '可能是另一个窗口保存过，或者 workbench.json 被手工改了。为了不覆盖，这个页面之后的改动还没有写入文件。',
         '<button class="btn btn-primary" data-sync="reload">重新加载文件里的数据</button>'
         + '<button class="btn btn-danger" data-sync="overwrite">用本页面的数据覆盖文件</button>'
         + '<button class="btn" data-sync="save-local">先把本页面的数据另存为备份</button>');
@@ -438,7 +485,10 @@
       if (!inside && popOpen) { popOpen = false; render(); }
     });
     /* 页面切到后台或被关掉之前，把还没写完的改动马上写掉 */
-    document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) flush();
+      else sync.pullAutomation();
+    });
     if (global.addEventListener) {
       global.addEventListener('pagehide', function () { try { flush(true); } catch (e) { /* 关页面时的最后一下，失败就算了 */ } });
       global.addEventListener('online', function () { if (sync.status === 'offline') flush(); });
@@ -449,7 +499,10 @@
   sync._reset = function () {
     clearTimeout(timer);
     clearTimeout(retryTimer);
+    clearInterval(automationTimer);
     timer = retryTimer = null;
+    automationTimer = null;
+    automationPulling = automationConflict = false;
     inFlight = false;
     snapshotJob = null;
     popOpen = false;

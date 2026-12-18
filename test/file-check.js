@@ -71,6 +71,18 @@ function injected(run) {
     '    VD.util.copyText = function (text, done) { st.copiedEditedDraft = text === editedDraft; done(true); };',
     '    try { q("[data-act=save-draft]").click(); q("[data-act=copy-draft]").click(); }',
     '    finally { VD.util.download = download; VD.util.copyText = copy; }',
+    '    q("[data-act=project]").click();',
+    '    var project = q("#draft-text").value;',
+    '    st.projectSections = /项目管理版/.test(project) && /分方向进展/.test(project) && /当前卡点与逾期/.test(project) && /后续行动/.test(project);',
+    '    var editedProject = project + nl + "管理版改稿";',
+    '    q("#draft-text").value = editedProject;',
+    '    q("#draft-text").dispatchEvent(new Event("input", { bubbles: true }));',
+    '    q("[data-act=summary]").click();',
+    '    var hasSummary = /工作摘要/.test(q("#draft-text").value);',
+    '    q("[data-act=project]").click();',
+    '    st.projectKeepsEdits = hasSummary && q("#draft-text").value === editedProject;',
+    '    q("[data-act=draft]").click();',
+    '    st.projectKeepsEdits = st.projectKeepsEdits && q("#draft-text").value === editedDraft;',
     '    q("[data-type=year]").click();',
     '    st.yearPeriod = q(".period-label").textContent;',
     '    st.yearDraftTitle = q("#draft-text").value.split(nl)[0];',
@@ -82,10 +94,16 @@ function injected(run) {
     '  function dashboardChecks(c, done) {',
     '    var q = function (selector) { return document.querySelector(selector); };',
     '    var current = VD.app.week;',
+    '    var item = VD.store.state.items.find(function (it) { return it.title === "管理建议验收"; });',
+    '    q("#advice-next > summary").click();',
+    '    q("[data-advice-item=" + item.id + "]").click();',
+    '    c.adviceOpensItem = q("#d-title").value === item.title;',
+    '    VD.app.closeDrawer();',
     '    var bar = q(".trend-week");',
     '    bar.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));',
     '    var chosen = VD.app.week;',
     '    c.chartSelectsWeek = chosen !== current && q(".trend-week[aria-pressed=true]").getAttribute("data-select-week") === chosen;',
+    '    c.historicalAdvice = !q("#advice-next") && !q("#advice-progress");',
     '    q("[data-queue=due]").click();',
     '    c.queueChanges = q("[data-queue=due]").getAttribute("aria-pressed") === "true";',
     '    q("[data-query=completed]").click();',
@@ -207,7 +225,7 @@ function injected(run) {
     '          c.structuredUpdate = !!item && item.nextStep === "" && item.owner === "陈工" && item.updatedAt === later.date',
     '            && item.createdAtTime === suppliedCreatedAt && item.doneAt === "2026-09-06" && item.status === "已完成"',
     '            && structuredLogs(expected.concat([[later.date, later.text]]));',
-    '          backupPreviewChecks(c, done);',
+    '          backupPreviewChecks(c, function () { archiveChecks(c, function () { promptChecks(c, done); }); });',
     '        });',
     '      });',
     '    }, 80);',
@@ -228,6 +246,83 @@ function injected(run) {
     '      done();',
     '    });',
     '  }',
+    '  function archiveChecks(c, done) {',
+    '    var q = function (selector) { return document.querySelector(selector); };',
+    '    var item = structuredItem(), before = item.updatedAt;',
+    '    VD.app.openItem(item.id);',
+    '    q("[data-act=open-value]").click();',
+    '    setTimeout(function () {',
+    '      c.archiveOpens = q("#value-form").dataset.itemId === item.id && !q("#d-title");',
+    '      q("#value-problem").value = "验收口径不一致";',
+    '      q("#value-contribution").value = "推动三方统一规则";',
+    '      q("#value-outcome").value = "节约 5 小时";',
+    '      q("[data-value-log]").click();',
+    '      q("[data-value-source]").click();',
+    '      q(\'[data-value-use="述职"]\').click();',
+    '      q("[data-value-act=save]").click();',
+    '      var evidence = VD.value.evidence(VD.store.state, item);',
+    '      c.archiveSaved = item.achievement.contribution === "推动三方统一规则" && item.updatedAt === before',
+    '        && evidence.logs.length === 1 && evidence.sources.length === 1;',
+    '      var use = q("#value-use"); use.value = "月报"; use.dispatchEvent(new Event("change", { bubbles: true }));',
+    '      c.archiveFilters = q("[data-value-act=download]").disabled;',
+    '      use.value = "述职"; use.dispatchEvent(new Event("change", { bubbles: true }));',
+    '      var download = VD.util.download;',
+    '      VD.util.download = function (name, text) { c.archiveExport = /节约 5 小时/.test(text) && /进展记录/.test(text) && /来源文件/.test(text); };',
+    '      try { q("[data-value-act=download]").click(); } finally { VD.util.download = download; }',
+    '      done();',
+    '    }, 80);',
+    '  }',
+    '  function promptChecks(c, done) {',
+    '    var q = function (selector) { return document.querySelector(selector); };',
+    '    function change(node, value, event) { node.value = value; node.dispatchEvent(new Event(event, { bubbles: true })); }',
+    '    VD.app.navigate("settings");',
+    '    setTimeout(function () {',
+    '      var preview = q("#s-prompt"), copy = q("[data-act=copy-prompt]");',
+    '      c.promptTimeDefaults = q("#s-prompt-from-time").value === "00:00" && q("#s-prompt-to-time").value === "23:59";',
+    '      change(q("#s-prompt-from"), "2026-12-15", "input");',
+    '      change(q("#s-prompt-to"), "2026-12-18", "change");',
+    '      change(q("#s-prompt-from-time"), "12:00", "input");',
+    '      change(q("#s-prompt-to-time"), "18:00", "change");',
+    '      c.promptTimeInPreview = preview.value.indexOf("2026-12-15 12:00 至 2026-12-18 18:00") >= 0;',
+    '      change(q("[data-dk=name][data-id=other]"), "常规支撑", "input");',
+    '      change(q(\'[data-ck=name][data-name="公共事项"]\'), "团队保障", "change");',
+    '      change(q(\'[data-ck=keywords][data-name="团队保障"]\'), "流水校验、值班", "input");',
+    '      change(q(\'[data-ck=types][data-name="团队保障"]\'), "待办", "input");',
+    '      change(q("[data-k=defaultCategoryStrategic]"), "团队保障", "change");',
+    '      c.promptLiveSettings = preview.value.indexOf("团队保障 · 对应类型 待办 · 关键词 流水校验、值班") >= 0',
+    '        && preview.value.indexOf("战略方向用「团队保障」") >= 0 && preview.value.indexOf("常规支撑（兜底方向）") >= 0',
+    '        && preview.value.indexOf("公共事项") < 0 && q("[data-act=copy-prompt]") === copy;',
+    '      var item = VD.model.createItem(VD.store.state, { title: "提示词新事项验收", directionId: "other", status: "进行中" });',
+    '      VD.store.save();',
+    '      q("[data-act=regenerate-prompt]").click();',
+    '      c.promptRegenerated = preview.value.indexOf(item.id + " " + item.title) >= 0;',
+    '      VD.model.setStatus(VD.store.state, item, "已完成");',
+    '      var next = VD.model.createItem(VD.store.state, { title: "复制时新开的验收事项", directionId: "other", status: "卡点" });',
+    '      VD.store.save();',
+    '      var copyText = VD.util.copyText, download = VD.util.download, copied = "";',
+    '      VD.util.copyText = function (text, cb) { copied = text; cb(true); };',
+    '      VD.util.download = function (name, text) { c.promptSaved = name === "爱工作提示词_2026-12-15_2026-12-18.md" && text === copied; };',
+    '      try {',
+    '        copy.click(); q("[data-act=save-prompt]").click();',
+    '        c.promptCopied = copied === preview.value && copied.indexOf(next.id + " " + next.title) >= 0',
+    '          && copied.indexOf(item.title) < 0 && copied.indexOf("总结_2026-12-15_2026-12-18.json") >= 0;',
+    '        c.promptTimeCopied = copied.indexOf("2026-12-15 12:00 至 2026-12-18 18:00") >= 0;',
+    '        change(q("#s-prompt-to"), "2026-12-15", "change");',
+    '        change(q("#s-prompt-to-time"), "11:59", "change");',
+    '        copied = ""; copy.click();',
+    '        c.promptReversedBlocked = copied === "" && preview.value === "";',
+    '        change(q("#s-prompt-to-time"), "12:30", "change");',
+    '        copy.click();',
+    '        c.promptSameDay = copied.indexOf("2026-12-15 12:00 至 2026-12-15 12:30") >= 0;',
+    '      }',
+    '      finally { VD.util.copyText = copyText; VD.util.download = download; }',
+    '      c.promptBackgroundSafe = VD.app.canRefreshForAutomation();',
+    '      q("[data-act=toggle-data]").click();',
+    '      c.promptBackgroundSafe = c.promptBackgroundSafe && !VD.app.canRefreshForAutomation();',
+    '      q("[data-act=discard-data]").click();',
+    '      done();',
+    '    }, 80);',
+    '  }',
     '  function everydayChecks(c, done) {',
     '    var q = function (selector) { return document.querySelector(selector); };',
     '    var item = VD.store.state.items.filter(function (it) { return it.title === "FILE-CHECK-MARKER"; })[0];',
@@ -240,6 +335,8 @@ function injected(run) {
     '    c.itemDraftPreserved = q("#d-vb").value === "核对用时缩短一半";',
     '    q("[data-act=toggle-done]").click();',
     '    c.itemDraftSaved = item.status === "已完成" && item.valueTech === "复用规则" && item.valueBiz === "核对用时缩短一半";',
+    '    VD.model.createItem(VD.store.state, { title: "管理建议验收", directionId: "ai", status: "进行中" });',
+    '    VD.store.save();',
     '    VD.app.navigate("dashboard");',
     '    setTimeout(function () { dashboardChecks(c, function () {',
     '      q("[data-act=clear-filters]").click();',
@@ -324,6 +421,8 @@ function injected(run) {
     '        c.structuredPersisted = !!item && item.createdAtTime === suppliedCreatedAt && item.createdAt === "2026-09-03"',
     '          && item.nextStep === "" && item.doneAt === "2026-09-06" && item.owner === "陈工"',
     '          && structuredLogs([["2026-09-04", "收集联调数据"], ["2026-09-06", "完成验收"], ["2026-09-08", "确认复核完成"]]);',
+    '        c.archivePersisted = !!item && !!item.achievement && item.achievement.outcome === "节约 5 小时"',
+    '          && item.achievement.uses.indexOf("述职") >= 0 && VD.value.evidence(VD.store.state, item).logs.length === 1;',
     '        VD.app.navigate("ledger");',
     '        setTimeout(function () {',
     '          var savedViews = document.getElementById("ld-saved");',
@@ -400,10 +499,12 @@ function main() {
     expect('月度统计页：顶栏不再显示周切换', st.weeknav === 0);
     expect('月度统计页：Excel 能生成', st.xlsxSize > 3000, st.xlsxSize + ' 字节');
     expect('手改文字稿后，立即复制和保存都会使用编辑内容', st.savedEditedDraft && st.copiedEditedDraft);
+    expect('项目管理版生成方向进展、风险和行动，切换稿件保留各自的改动', st.projectSections && st.projectKeepsEdits);
     expect('添加进展保留表单，保存并完成一起写入价值描述', r1.checks.itemDraftPreserved && r1.checks.itemDraftSaved);
     expect('台账按负责人筛选，两个导出按钮使用各自的范围', r1.checks.filteredItems === 1 && r1.checks.filteredCSV && r1.checks.allCSV);
     expect('保存台账视图后可以重新套用筛选', r1.checks.savedViewRestoresFilter);
     expect('点选趋势周后，待处理列表与完成明细使用所选周', r1.checks.chartSelectsWeek && r1.checks.queueChanges && r1.checks.completedDrilldown);
+    expect('管理建议可直接打开对应事项，回看历史周时只显示历史复盘建议', r1.checks.adviceOpensItem && r1.checks.historicalAdvice);
     expect('周复盘保存下周动作，切到下一周能看到上次选择', r1.checks.weekNoteSaved && r1.checks.weekNoteFollowed);
     expect('按来源文件日期归属，跨年周、自然月和业务创建日各自正确', r1.checks.originSeparate);
     expect('台账可筛所属周和所属月，筛选导出与事项详情显示归属', r1.checks.originFiltered && r1.checks.originMonthFiltered && r1.checks.originCSV && r1.checks.originDrawer);
@@ -411,6 +512,12 @@ function main() {
     expect('顶层和内嵌进展分别保存并能从事项详情查看', r1.checks.structuredLogs && r1.checks.structuredDrawer);
     expect('同编号更新保留旧进展，显式留空可以清空下一步', r1.checks.structuredSameId && r1.checks.structuredUpdate);
     expect('完整备份仅预览，取消恢复后现有台账不变', r1.checks.backupPreviewSafe && r1.checks.backupCancelSafe);
+    expect('可在事项详情进入档案，保存并按用途筛选、导出证据', r1.checks.archiveOpens && r1.checks.archiveSaved && r1.checks.archiveFilters && r1.checks.archiveExport);
+    expect('方向和类别修改即时刷新提示词，类别改名后可直接点击复制', r1.checks.promptLiveSettings);
+    expect('提示词重新生成、复制和保存使用最新日期及在办事项', r1.checks.promptRegenerated && r1.checks.promptCopied && r1.checks.promptSaved);
+    expect('提示词默认覆盖整日并按所选时分预览和复制', r1.checks.promptTimeDefaults && r1.checks.promptTimeInPreview && r1.checks.promptTimeCopied);
+    expect('同一天可选时段，并拦截结束早于开始的时间', r1.checks.promptSameDay && r1.checks.promptReversedBlocked);
+    expect('设置页接受后台刷新并保护数据编辑草稿', r1.checks.promptBackgroundSafe);
     expect('没有脚本错误', r1.errors.length === 0, r1.errors.join(' | '));
     if (r1.exception) expect('自检脚本没有抛异常', false, r1.exception);
 
@@ -420,6 +527,7 @@ function main() {
     expect('重新打开后，上一次的导入结果还在', r2.checks.importPersisted === true);
     expect('重新打开后，导入事项的所属周仍在', r2.checks.originPersisted === true);
     expect('重新打开后仍保留结构化字段与每条原始进展', r2.checks.structuredPersisted === true);
+    expect('重新打开后保留价值档案、证据和用途', r2.checks.archivePersisted === true);
     expect('重新打开后仍可使用上一次保存的视图', r2.checks.savedViewPersisted === true);
     expect('没有脚本错误', r2.errors.length === 0, r2.errors.join(' | '));
   } catch (e) {
